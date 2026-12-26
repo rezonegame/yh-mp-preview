@@ -38,6 +38,8 @@ export class MPView extends ItemView {
     private readonly session = new PreviewSession();
     private renderComponent: Component | null = null;
     private readonly exportController = new AbortController();
+    private copyRequest: AbortController | null = null;
+    private copyFeedbackTimer: number | null = null;
     private get trialTemplateId(): string | null { return this.session.trialTemplateId; }
     private set trialTemplateId(value: string | null) { this.session.trialTemplateId = value; }
     private lockButton: HTMLButtonElement;
@@ -109,7 +111,8 @@ export class MPView extends ItemView {
     async onClose(): Promise<void> {
         this.gallery?.invalidate(); this.galleryObserver?.disconnect(); this.galleryObserver = null;
         this.session.close(); this.exportController.abort();
-        if(this.updateTimer) window.clearTimeout(this.updateTimer);
+        this.clearPendingRefresh();
+        this.cancelCopy();
         this.renderComponent?.unload(); this.renderComponent=null;
     }
 
@@ -497,6 +500,9 @@ export class MPView extends ItemView {
                     new Notice(`发现 ${validation.errors} 项阻断问题，请先在“检查”区域处理`);
                     return;
                 }
+                this.cancelCopy();
+                const request = new AbortController();
+                this.copyRequest = request;
                 this.copyButton.disabled = true;
                 this.copyButton.setText('复制中...');
 
@@ -507,21 +513,24 @@ export class MPView extends ItemView {
                         themeId,
                         recipeId: copySettings.v3.selectedRecipeId,
                         palette: this.getActiveWechatAppearance().palette,
-                    }, {signal:this.exportController.signal});
+                    }, {signal:request.signal});
+                    if (request.signal.aborted) return;
                     this.copyButton.setText(validation.warnings > 0
                         ? `复制成功（${validation.warnings} 项兼容性提示）`
                         : '复制成功');
 
-                    window.setTimeout(() => {
-                        this.copyButton.disabled = false;
-                        this.copyButton.setText('Pub 复制'); // Fixed: Consistent text reset
-                    }, 2000);
                 } catch (error: unknown) {
-                    this.copyButton.setText('复制失败');
-                    window.setTimeout(() => {
-                        this.copyButton.disabled = false;
-                        this.copyButton.setText('Pub 复制'); // Fixed: Consistent text reset
-                    }, 2000);
+                    if (request.signal.aborted) return;
+                    this.copyButton.setText(error instanceof Error && error.name === 'AbortError' ? 'Pub 复制' : '复制失败');
+                } finally {
+                    if (this.copyRequest === request) {
+                        this.copyRequest = null;
+                        this.copyFeedbackTimer = window.setTimeout(() => {
+                            this.copyFeedbackTimer = null;
+                            this.copyButton.disabled = !this.currentFile || !!this.validationReport?.errors;
+                            this.copyButton.setText('Pub 复制');
+                        }, 2000);
+                    }
                 }
             }
         });
@@ -539,6 +548,14 @@ export class MPView extends ItemView {
         // 检查当前打开的文件
         const currentFile = this.app.workspace.getActiveFile();
         await this.onFileOpen(currentFile);
+    }
+
+    private cancelCopy(): void {
+        this.copyRequest?.abort();
+        this.copyRequest = null;
+        if (this.copyFeedbackTimer !== null) window.clearTimeout(this.copyFeedbackTimer);
+        this.copyFeedbackTimer = null;
+        this.copyButton?.setText('Pub 复制');
     }
 
     private updateControlsState(enabled: boolean) {
@@ -906,10 +923,13 @@ export class MPView extends ItemView {
     }
 
     async onFileOpen(file: TFile | null) {
+        if (file && file.path === this.currentFile?.path && this.isPreviewLocked) return;
+        this.clearPendingRefresh();
         this.gallery?.invalidate();
         this.session.invalidate();
         this.previewEl.removeAttribute('aria-busy');
         if (this.currentFile?.path !== file?.path) {
+            this.cancelCopy();
             this.isEditMode = false;
             this.previewEl.contentEditable = 'false';
             this.previewEl.classList.remove('mp-edit-mode');
@@ -938,6 +958,11 @@ export class MPView extends ItemView {
     }
 
     private setPreviewLocked(pause: boolean): void {
+        if (pause) {
+            this.clearPendingRefresh();
+            this.session.invalidate();
+            this.previewEl.removeAttribute('aria-busy');
+        }
         this.isPreviewLocked = pause;
         setIcon(this.lockButton, pause ? 'lock' : 'unlock');
         this.lockButton.setAttribute('aria-pressed', String(pause));
@@ -964,10 +989,8 @@ export class MPView extends ItemView {
             setIcon(this.editButton, 'pencil-off');
             this.editButton.setAttribute('title', '退出编辑模式');
 
-            // 自动锁定预览（防止编辑内容被刷新覆盖）
-            if (!this.isPreviewLocked) {
-                this.setPreviewLocked(true);
-            }
+            // Even an already locked preview may have an explicit refresh in flight.
+            this.setPreviewLocked(true);
 
             new Notice('已进入编辑模式 — 修改仅影响复制内容');
         } else {
@@ -1069,26 +1092,30 @@ export class MPView extends ItemView {
         }
 
         // 自动锁定防止刷新丢失
-        if (!this.isPreviewLocked) {
-            this.setPreviewLocked(true);
-        }
+        this.setPreviewLocked(true);
 
         new Notice('SEO 隐藏文字已插入');
     }
 
-    onFileModify(file: TFile): void {
-        if (file === this.currentFile && !this.isPreviewLocked) {
-            if (this.updateTimer) {
-                window.clearTimeout(this.updateTimer);
-            }
+    private clearPendingRefresh(): void {
+        if (this.updateTimer !== null) window.clearTimeout(this.updateTimer);
+        this.updateTimer = null;
+    }
 
-            this.updateTimer = window.setTimeout(() => {
-                runAction(() => this.updatePreview());
-            }, 500);
-        }
+    onFileModify(file: TFile): void {
+        if (file !== this.currentFile || this.isPreviewLocked) return;
+        this.clearPendingRefresh();
+        const timer = window.setTimeout(() => {
+            runAction(async () => {
+                if (this.updateTimer !== timer || this.isPreviewLocked || file !== this.currentFile) return;
+                await this.updatePreview();
+            });
+        }, 500);
+        this.updateTimer = timer;
     }
 
     async updatePreview(): Promise<boolean> {
+        this.clearPendingRefresh();
         this.gallery?.invalidate();
         if (!this.currentFile) return false;
         const file=this.currentFile;

@@ -9,6 +9,34 @@ let written;
 globalThis.ClipboardItem = class { constructor(types) { this.types = types; } };
 Object.defineProperty(globalThis.navigator, 'clipboard', { configurable: true, value: { write: async items => { written = items; } } });
 
+test('20 rounds: a slow previous copy cannot overwrite the latest request',async () => {
+  const slow = document.createElement('section');
+  slow.className = 'mp-content-section';
+  slow.textContent = 'first';
+  slow.createEl('img',{attr:{src:'https://fixture.invalid/first.png'}});
+  const fast = document.createElement('section');
+  fast.className = 'mp-content-section';
+  fast.textContent = 'second';
+  for (let i=0; i<20; i++) {
+    const started = Promise.withResolvers();
+    const delayed = Promise.withResolvers();
+    const old = CopyManager.copyToClipboard(slow,{},{
+      loader:() => { started.resolve();return delayed.promise; },
+    }).catch(e => e);
+    await started.promise;
+    fast.textContent = 'new-' + i;
+    await CopyManager.copyToClipboard(fast);
+    delayed.resolve({status:200,mime:'image/png',bytes:new Uint8Array([1]).buffer});
+    const result = await old;
+    assert.equal(await written[0].types['text/plain'].text(),fast.textContent);
+    assert.equal(result.name,'AbortError');
+  }
+  const cancelled = new AbortController();
+  cancelled.abort();
+  await assert.rejects(CopyManager.copyToClipboard(slow,{}, {signal:cancelled.signal}));
+  assert.equal(await written[0].types['text/plain'].text(),fast.textContent);
+});
+
 test('rich-text copy keeps article formatting and removes transient attributes', async () => {
   const root = document.createElement('div');
   const section = root.createEl('section', { cls: 'mp-content-section' });
