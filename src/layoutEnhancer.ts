@@ -324,22 +324,55 @@ function processAutoToc(container: HTMLElement, settings: LayoutSettings, render
     container.prepend(toc);
 }
 
+function hasEventAttribute(element: Element): boolean {
+    return element.getAttributeNames().some(name => /^on/i.test(name));
+}
+
+function readTask(item: HTMLLIElement) {
+    if (item.hasAttribute('data-mp-task-static')) return null;
+    // Only the item's own checkbox counts. A child list never makes its parent a task.
+    const input = item.querySelector<HTMLInputElement>(
+        ':scope > input[type="checkbox"], :scope > p:first-child > input[type="checkbox"]'
+    );
+    const status = item.getAttribute('data-task');
+    if (!item.classList.contains('task-list-item') && status === null &&
+        !input?.classList.contains('task-list-item-checkbox')) return null;
+    if (input && hasEventAttribute(input)) return null;
+    const checked = input?.checked ?? (status === null ? item.classList.contains('is-checked') : /^x$/i.test(status));
+    const custom = status && !/^[ xX]$/.test(status) ? status : null;
+    return { item, input, checked, custom };
+}
+
 function processTaskLists(container: HTMLElement, settings: LayoutSettings): void {
-    if (!settings.enableTaskListEnhancement) return;
+    container.querySelectorAll('ul, ol').forEach(list => {
+        const items = Array.from(list.querySelectorAll<HTMLLIElement>(':scope > li'));
+        const tasks = items.map(readTask).filter(task => task !== null);
+        if (!tasks.length) return;
 
-    container.querySelectorAll('ul').forEach(list => {
-        const items = Array.from(list.querySelectorAll(':scope > li'));
-        const taskItems = items.filter(item => item.classList.contains('task-list-item') || item.querySelector('input[type="checkbox"]'));
-        if (taskItems.length === 0 || taskItems.length !== items.length) return;
+        // Keep the original card for flat task lists, moving rich content rather than
+        // converting it to text. Leave all other controls for the normal validator.
+        if (settings.enableTaskListEnhancement && list.tagName === 'UL' &&
+            !list.closest('li') && !list.querySelector('ul, ol') &&
+            tasks.length === list.children.length && !hasEventAttribute(list) &&
+            tasks.every(task => !task.custom && !hasEventAttribute(task.item))) {
+            const card = renderChecklistRows(tasks.map(task => [task.checked ? 'done' : 'pending', '']));
+            const bodies = card.querySelectorAll(':scope > div > span + span > span:first-child');
+            tasks.forEach(({ item, input }, index) => {
+                input?.remove();
+                bodies[index].append(...Array.from(item.childNodes));
+            });
+            list.replaceWith(card);
+            return;
+        }
 
-        const rows = taskItems.map(item => {
-            const input = item.querySelector<HTMLInputElement>('input[type="checkbox"]');
-            const status = input?.checked ? 'done' : 'pending';
-            const clone = item.cloneNode(true) as HTMLElement;
-            clone.querySelector('input[type="checkbox"]')?.remove();
-            return [status, clone.textContent?.trim() || ''];
-        });
-        list.parentNode?.replaceChild(renderChecklistRows(rows), list);
+        // Disabling card styling must not leave interactive inputs in WeChat output.
+        for (const { item, input, checked, custom } of tasks) {
+            const marker = createSpan();
+            marker.textContent = custom ? `[${custom}] ` : checked ? '☑ ' : '☐ ';
+            if (input) input.replaceWith(marker);
+            else item.prepend(marker);
+            item.setAttribute('data-mp-task-static', '');
+        }
     });
 }
 
