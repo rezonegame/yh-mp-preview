@@ -1,0 +1,33 @@
+{
+  "version": "3.22.1",
+  "pluginId": "yh-mp-preview",
+  "localCandidate": "4181be660dc9a52c6e15ab52944525a07e971b6f",
+  "previousStable": "3.22.0",
+  "releasePath": "Direct stable release authorized following automated verification only. No beta publication.",
+  "checks": {
+    "build": "pass",
+    "syncVersion": "pass",
+    "officialMetadata": "pass",
+    "verify": "pass",
+    "tests": 172,
+    "passed": 172,
+    "failed": 0,
+    "skipped": 0,
+    "hostLintErrors": 0,
+    "hostLintWarnings": 29,
+    "candidateJsAndCssByteIdentical": true,
+    "manifestOnlyVersionChanged": true
+  },
+  "sha256": {
+    "main.js": "1d0e467c1e806d41d3b30d289cd2339c3ed8b5513dffb079e156735bdd73eb68",
+    "styles.css": "e465ae61408f5bd2a87fa9cd72fee1e188d6c9f34eee97d940b3e6950b8494f6",
+    "manifest.json": "a1de9e354f3f74d240edc500fccfb2c8684f8848a1f5b76e534bc29440458371"
+  },
+  "notTested": [
+    "Native Obsidian installation or interaction",
+    "System clipboard and downloaded exports in the host",
+    "WeChat mobile preview",
+    "BRAT installation",
+    "Rollback drill"
+  ]
+}

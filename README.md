@@ -1,6 +1,6 @@
 # yh-mp-preview
 
-> 稳定版为 3.22.0。本分支的 3.22.1-beta.1 是本地测试候选，未发布。改进任务清单中的图文保留、相对图片路径、图注和锁定预览。既有主题、快照和笔记增强设置不迁移。
+> 3.22.1 修复任务清单丢失图文、库内同名附件解析和锁定后旧刷新覆盖内容等问题。主题、快照与笔记增强设置保持不变。
 >
 > 复制前仍需确认实时预览已刷新。暂停或编辑预览后，临时改动保留在当前预览内，主动刷新、解除暂停或切换文章会重新排版。切换前请先保存所需成稿。分段图比例和导出宽度不变。恢复上一稳定版时请先备份插件目录，保留个人设置和快照，勿卸载清空数据。
 
@@ -14,25 +14,25 @@ Prepare WeChat Official Account articles without leaving your vault. The workben
 
 Optional note-layout enhancements have separate settings and are disabled by default. Preview formatting does not rewrite Markdown. Editing an image caption is a separate, explicit action that updates the corresponding source text. Custom themes, hidden-theme preferences and typesetting snapshots remain supported.
 
-The plugin is free and desktop-only. It requires Obsidian 1.7.2 or later. Stable 3.22.0 was tested on Windows with Obsidian 1.13.7. Local candidate 3.22.1-beta.1 has not been validated in a live vault. There is no telemetry, payment requirement, account requirement or AI service. Referenced remote images may be requested from their original hosts during rendering, copying or export. No article text is uploaded to a maintainer-operated server.
+The plugin is free and desktop-only. It requires Obsidian 1.7.2 or later. Stable 3.22.0 was tested on Windows with Obsidian 1.13.7. Version 3.22.1 has automated coverage only; it has not been tested in a live vault or the WeChat editor. There is no telemetry, payment requirement, account requirement or AI service. Referenced remote images may be requested from their original hosts during rendering, copying or export. No article text is uploaded to a maintainer-operated server.
 
 Version 3.19.0 rebuilds the remaining implementations identified by the source audit and embeds the maintainer-supplied personal-contact QR image offline. It continues in the original repository with the same plugin ID and BRAT address; previous releases remain available. Historical MIT attribution and dependency licenses are preserved. Exact-match checks are not proof of independent authorship or official-directory approval.
 
-The [official Community website listing](https://community.obsidian.md/plugins/yh-mp-preview) now shows current version 3.22.0 after its completed release scan (zero errors; 16 warning groups and six recommendations remain). The maintainer accepted the P3 palette/density candidate; stable runtime and CSS match that candidate exactly. Native installation from the verified repository/version passed in the isolated vault. Automatic in-app update detection is not verified in this round; the previous round returned no candidate and the legacy GitHub directory lacked this ID. BRAT remains available using `rezonegame/yh-mp-preview`, with stable version `3.22.0`. Open the preview from the ribbon or command palette, choose a layout, and use the copy or export controls. See [source provenance](docs/SOURCE_PROVENANCE.md), [license notices](THIRD_PARTY_NOTICES.md), and [submission status](docs/COMMUNITY_SUBMISSION.md).
+Use the [Obsidian Community listing](https://community.obsidian.md/plugins/yh-mp-preview) to install the plugin. BRAT is optional. Open the preview from the ribbon or command palette, choose a layout, and use the copy or export controls. See [source provenance](docs/SOURCE_PROVENANCE.md), [license notices](THIRD_PARTY_NOTICES.md), and [submission status](docs/COMMUNITY_SUBMISSION.md).
 
 ![version](https://img.shields.io/github/v/tag/rezonegame/yh-mp-preview?color=blue&label=version&style=flat) ![license](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)
 
 ## 最新版本
 
-P3 稳定晋级：`3.22.0`。用户已验收 `3.22.0-beta.1` 并授权发布，运行代码和样式不变；发布、官方同步与安装证据分别记录。在主题画廊预览下方展开“配色与阅读密度”，每套精选升级版提供原生＋两种精选配色，以及“跟随主题／更紧凑／更舒展”。不增加主题卡，不改字号、纸底或 Markdown。点选先试用，确认应用才按主题修订保存；取消不写入设置，“重置本版式微调”只重置当前版式。切换主题读取其各自保存偏好，快照可恢复配色和密度。旧版、自定义主题不开放自动换色。见[稳定版说明](docs/RELEASE_3.22.0.md)。
+[`3.22.1`](https://github.com/rezonegame/yh-mp-preview/releases/tag/3.22.1) 修复任务中的图片、链接及代码保留问题，按来源笔记解析图片与图集，修复图注引入的多余空段，并防止过期刷新或复制覆盖新稿。仅做自动测试，尚未完成本版真实宿主和微信实测。详见[发行说明](docs/RELEASE_3.22.1.md)。
 
-当前稳定发行：[`3.22.0`](https://github.com/rezonegame/yh-mp-preview/releases/tag/3.22.0)，用户验收后同代码晋级，154 项自动门及 CI 通过，13 个发行资产已下载核验。隔离库原生安装器实际下载启用，12 项安装／渲染／导出检查通过，设置与原文保持不变。官方扫描 Completed、0 Error，16 组警告与 6 组建议保留，管理页及公开 Current version 均为 3.22.0。网站同步、原生安装和自动更新检测分别记录，见[发布说明](docs/RELEASE_3.22.0.md)。
+上一稳定版 [`3.22.0`](https://github.com/rezonegame/yh-mp-preview/releases/tag/3.22.0) 的官方目录扫描与安装记录见[上一版说明](docs/RELEASE_3.22.0.md)。
 
 P2 稳定 `3.21.0` 保持已验收的运行源码、JS/CSS 和依赖。隔离宿主从官方条目指向的仓库／版本实际下载启用，12 项安装与渲染检查通过；原生安装器添加的 `/* nosourcemap */` 尾注单独记录，运行主体与发布包一致。自动更新检查未发现候选，不把此安装当作自动更新链路通过；见[稳定版说明](docs/RELEASE_3.21.0.md)和[安装记录](reports/reading-stable-native-install.json)。
 
 新版画廊有一个共享文章预览，可切换“当前文章／统一示例”和“正在试用／已保存”。窄窗口点击“选择主题”展开名称列表；试用不会保存，确认应用后才写入设置。统一示例及对照不会替换当前文章，不会进入复制或导出。保存失败可重试；保存仍在处理中时不会谎报取消。
 
-P2 提供 14 套精选主题的新阅读修订，保留全部 19 个 ID 及旧主题输出，旧快照仍可读。P3 配色与阅读密度已实施并获用户验收；已验收测试版晋级稳定版时不混入新运行功能。P4 后续单独安排。详见[执行记录](docs/THEME_EXPERIENCE_EXECUTION.md)、[发行说明](docs/RELEASE_3.22.0.md)和[升级方案](docs/THEME_EXPERIENCE_UPGRADE_PLAN.md)。
+P2 提供 14 套精选主题的新阅读修订，保留全部 19 个 ID 及旧主题输出，旧快照仍可读。P3 配色与阅读密度已实施并获用户验收；已验收测试版晋级稳定版时不混入新运行功能。P4 内容保真修复见 3.22.1。详见[执行记录](docs/THEME_EXPERIENCE_EXECUTION.md)、[发行说明](docs/RELEASE_3.22.1.md)和[升级方案](docs/THEME_EXPERIENCE_UPGRADE_PLAN.md)。
 
 回退版本保留 `3.19.1`、`3.19.0`、`3.18.0` 和 `v3.15.0`。
 
@@ -81,13 +81,13 @@ P2 提供 14 套精选主题的新阅读修订，保留全部 19 个 ID 及旧�
 
 ## 官方页面与 BRAT 安装
 
-`3.22.0` 已同步到 [Obsidian 官方社区网站](https://community.obsidian.md/plugins/yh-mp-preview)，管理页和公开页 Current version 均已核验，页面提供 Add to Obsidian 入口。原生安装器按已核验仓库／版本实际下载安装通过；本轮没有验证自动更新检测，上轮检测未发现候选，旧 GitHub 插件索引也未包含此 ID，不保证应用内搜索／自动更新已覆盖。可继续通过 Obsidian BRAT 添加：
+可通过 [Obsidian 官方社区插件目录](https://community.obsidian.md/plugins/yh-mp-preview) 安装，在 Obsidian 的社区插件设置中检查更新。以官方条目显示的版本为准。需要使用 BRAT 的用户也可以添加以下仓库：
 
 ```text
 rezonegame/yh-mp-preview
 ```
 
-发行文件为 `main.js`、`manifest.json` 和 `styles.css`；如固定了 `3.22.0-beta.1`，可切换到已验收晋级的 `3.22.0`，需要回退时保留 `3.21.0`。网站公开、技术扫描、原生稳定安装、自动更新检测和来源独立性是不同结论，分别见提交与验证记录。
+发行文件为 `main.js`、`manifest.json` 和 `styles.css`。如需回退，请先备份插件目录，再使用 `3.22.0` 的安装文件并保留自己的设置和快照。
 
 ## 组件示例
 

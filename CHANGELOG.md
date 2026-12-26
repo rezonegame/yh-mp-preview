@@ -1,6 +1,8 @@
 # Changelog
 
-## 3.22.1-beta.1 (local candidate, unreleased)
+## 3.22.1
+
+Stable release of the locally tested 3.22.1-beta.1 code. Automated tests only; no BRAT, live Obsidian or WeChat acceptance run for this patch.
 
 - Keep rich content, status and nested structure in Markdown tasks. Convert task checkboxes to static marks without permitting general form controls.
 - Resolve article and gallery attachments relative to the source note. Preserve existing embedded images, and avoid inserting block figures inside text paragraphs.

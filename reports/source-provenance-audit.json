@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "auditDate": "2026-12-26",
-  "pluginVersion": "3.22.1-beta.1",
-  "baselineCommit": "a9d1f071a25233a85bf36da602e038c009f49067",
+  "pluginVersion": "3.22.1",
+  "baselineCommit": "4181be660dc9a52c6e15ab52944525a07e971b6f",
   "scope": "Current working-tree src files; all pinned upstream src blobs; runtime package metadata. Git history and existing release assets are preserved.",
   "upstream": {
     "repository": "Yeban8090/mp-preview",
