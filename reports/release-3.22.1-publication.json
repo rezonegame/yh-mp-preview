@@ -1,0 +1,142 @@
+{
+  "version": "3.22.1",
+  "repository": "rezonegame/yh-mp-preview",
+  "commit": "35bcd21712bf385176d38659bb820a1efa618408",
+  "verifiedAt": "2026-12-26 15:14:08 UTC",
+  "publishedAt": "2026-12-26T15:07:10Z",
+  "url": "https://github.com/rezonegame/yh-mp-preview/releases/tag/3.22.1",
+  "status": "GitHub release published, latest stable; all 13 downloaded assets match GitHub digests and clean tagged-source build.",
+  "latestStable": "3.22.1",
+  "isDraft": false,
+  "isPrerelease": false,
+  "ci": {
+    "conclusion": "success",
+    "createdAt": "2026-12-26T15:06:05Z",
+    "databaseId": 51965575642,
+    "headBranch": "3.22.1",
+    "headSha": "35bcd21712bf385176d38659bb820a1efa618408",
+    "status": "completed",
+    "updatedAt": "2026-12-26T15:07:14Z",
+    "url": "https://github.com/rezonegame/yh-mp-preview/actions/runs/51965575642"
+  },
+  "checks": {
+    "source": "Fresh worktree at 3.22.1 with core.autocrlf=false; npm ci; npm run build; official metadata check; npm run verify",
+    "tests": 172,
+    "passed": 172,
+    "failed": 0,
+    "skipped": 0,
+    "hostLintErrors": 0,
+    "hostLintWarnings": 29,
+    "notesMatch": true,
+    "rawTagBlobMatches": 12,
+    "exception": "The 3.22.1 tag's prebuilt main.js embeds 12 CRLF line endings from src/styles/view/article-base.css as escaped text. Replacing only that CSS string with its LF equivalent yields the exact GitHub artifact (24 bytes shorter). Clean LF checkout reproduces main.js without postprocessing.",
+    "windowsTagBundleSha256": "1d0e467c1e806d41d3b30d289cd2339c3ed8b5513dffb079e156735bdd73eb68",
+    "nativeAndWechat": "Not run; automated tests only."
+  },
+  "assets": [
+    {
+      "name": "babel-helpers.txt",
+      "tagBlobMatch": true,
+      "cleanRebuildMatch": true,
+      "sha256": "4be9d87b56a306293223b490c0d0b245e9e94f39884147bf051a6c7b825aeb30",
+      "size": 1189,
+      "verifiedDigest": true
+    },
+    {
+      "name": "DOMPurify.txt",
+      "tagBlobMatch": true,
+      "cleanRebuildMatch": true,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "size": 11358,
+      "verifiedDigest": true
+    },
+    {
+      "name": "html2canvas.txt",
+      "tagBlobMatch": true,
+      "cleanRebuildMatch": true,
+      "sha256": "f3eca6ff762533fa5a77caf954a143e48afa204668cf97dce758c45a9e006be3",
+      "size": 1062,
+      "verifiedDigest": true
+    },
+    {
+      "name": "LICENSE",
+      "tagBlobMatch": true,
+      "cleanRebuildMatch": true,
+      "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+      "size": 34523,
+      "verifiedDigest": true
+    },
+    {
+      "name": "main.js",
+      "tagBlobMatch": false,
+      "cleanRebuildMatch": true,
+      "sha256": "a6741e3c3ea4d52d5808a2733f5acebdea7b5aa81dec8c8c09b05fb93a918c07",
+      "size": 1202634,
+      "verifiedDigest": true
+    },
+    {
+      "name": "manifest.json",
+      "tagBlobMatch": true,
+      "cleanRebuildMatch": true,
+      "sha256": "a1de9e354f3f74d240edc500fccfb2c8684f8848a1f5b76e534bc29440458371",
+      "size": 287,
+      "verifiedDigest": true
+    },
+    {
+      "name": "Microsoft-helpers.txt",
+      "tagBlobMatch": true,
+      "cleanRebuildMatch": true,
+      "sha256": "5989359645911c04a140c49d89496b13feca980bbf36d2250a12d3b9d06250d6",
+      "size": 645,
+      "verifiedDigest": true
+    },
+    {
+      "name": "MIT-original.txt",
+      "tagBlobMatch": true,
+      "cleanRebuildMatch": true,
+      "sha256": "f34e537197d9fdd7e2f33a37e07ea93e8b830ecdd13daf2e013e80e0a6e5e301",
+      "size": 1068,
+      "verifiedDigest": true
+    },
+    {
+      "name": "nanoid.txt",
+      "tagBlobMatch": true,
+      "cleanRebuildMatch": true,
+      "sha256": "4383cb2c3608397ce7a4159502614ed66890f8999c2a9c056dd3b1024d6721f0",
+      "size": 1095,
+      "verifiedDigest": true
+    },
+    {
+      "name": "NOTICE",
+      "tagBlobMatch": true,
+      "cleanRebuildMatch": true,
+      "sha256": "63a9677f3091b93912b771103fbca3deffe65026137e32fcb9dfdd4946853c7f",
+      "size": 2067,
+      "verifiedDigest": true
+    },
+    {
+      "name": "pangu.txt",
+      "tagBlobMatch": true,
+      "cleanRebuildMatch": true,
+      "sha256": "eeccd5776471b1e421a3b647c616722db5439e38a62f07bf378d8de476979c9d",
+      "size": 1072,
+      "verifiedDigest": true
+    },
+    {
+      "name": "styles.css",
+      "tagBlobMatch": true,
+      "cleanRebuildMatch": true,
+      "sha256": "e465ae61408f5bd2a87fa9cd72fee1e188d6c9f34eee97d940b3e6950b8494f6",
+      "size": 52492,
+      "verifiedDigest": true
+    },
+    {
+      "name": "THIRD_PARTY_NOTICES.md",
+      "tagBlobMatch": true,
+      "cleanRebuildMatch": true,
+      "sha256": "9fd299732d668c328658e5f56c21512d42a2bbd9e2c223a3dbf348e890224165",
+      "size": 6346,
+      "verifiedDigest": true
+    }
+  ]
+}

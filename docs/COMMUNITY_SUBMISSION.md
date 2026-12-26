@@ -1,6 +1,14 @@
 # Obsidian 官方目录提交记录
 
-## 当前状态（2026-10-03）
+## 当前状态（2026-12-26）
+
+### 3.22.1 正式发行与目录核对
+
+沿用已上架的 `yh-mp-preview` 条目。用户授权仅做自动测试并直接发布。GitHub [3.22.1](https://github.com/rezonegame/yh-mp-preview/releases/tag/3.22.1) 已是最新稳定发行，标签 35bcd21；两轮 172/172 测试及 GitHub CI 通过，13 个下载附件均匹配 GitHub 摘要和标签源码的全新 LF 构建。内嵌 CSS 换行差异见[核验记录](../reports/release-3.22.1-publication.json)。未做真实宿主、BRAT、微信或客户端更新检测。
+
+26 Dec 2026 15:14:16 UTC 首轮复查，[公开条目](https://community.obsidian.md/plugins/yh-mp-preview) 的 Current version 仍为 3.22.0。管理页要求登录，未手动触发检查，未取得 3.22.1 官方扫描结果。已有条目按[官方流程](https://docs.obsidian.md/community-directory/manage-entry)定期检查发行，无需重新提交。
+
+## 历史记录（截至 2026-10-03）
 
 ### 3.22.0 已验收稳定晋级并同步官方条目
 
