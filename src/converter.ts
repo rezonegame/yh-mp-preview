@@ -1,8 +1,10 @@
 import { App } from 'obsidian';
 import type { SettingsManager } from './settings/settings';
-import { parseContainers, renderDialogue, renderGallery, resolveImagePath } from './containers';
+import { parseContainers, renderDialogue, renderGallery } from './containers';
+import { isImagePath, resolveImagePath } from './containers/GalleryRenderer';
 import { applyLayoutEnhancements } from './layoutEnhancer';
-import { safeHtmlToElement } from './core/security/safeDom';
+import { safeHtmlToElement, safeUrl } from './core/security/safeDom';
+import { wrapImageCaption } from './core/resources/imageCaptions';
 
 export class MPConverter {
     private static app: App;
@@ -11,7 +13,7 @@ export class MPConverter {
         this.app = app;
     }
 
-    static formatContent(element: HTMLElement, markdownContent?: string, settingsManager?: SettingsManager): void {
+    static formatContent(element: HTMLElement, markdownContent?: string, settingsManager?: SettingsManager, sourcePath = ''): void {
         if (element.querySelector(':scope > .mp-content-section[data-mp-converted]')) return;
         // 创建 section 容器
         const section = createEl('section');
@@ -32,7 +34,7 @@ export class MPConverter {
 
         // 处理容器代码块 (```dialogue, ```gallery)
         if (markdownContent) {
-            this.processContainerBlocks(section, markdownContent);
+            this.processContainerBlocks(section, markdownContent, sourcePath);
         }
 
         if (settingsManager) {
@@ -40,7 +42,7 @@ export class MPConverter {
         }
 
         // 处理元素
-        this.processElements(section, settingsManager?.getSettings().layoutEnhancements.enableImageCaptions !== false);
+        this.processElements(section, settingsManager?.getSettings().layoutEnhancements.enableImageCaptions !== false, sourcePath);
         section.setAttribute('data-mp-converted', 'true');
         Array.from(section.children).forEach((block, index) => block.setAttribute('data-mp-block-id', `block-${index}`));
     }
@@ -91,7 +93,7 @@ export class MPConverter {
      * 处理容器代码块 (```dialogue, ```gallery)
      * 将代码块转换为对应的容器 HTML
      */
-    private static processContainerBlocks(container: HTMLElement, markdown: string): void {
+    private static processContainerBlocks(container: HTMLElement, markdown: string, sourcePath: string): void {
         const containers = parseContainers(markdown);
         const consumed = new Set<number>();
 
@@ -122,15 +124,7 @@ export class MPConverter {
             if (containerData.type === 'dialogue') {
                 containerHtml = renderDialogue(containerData, { accentColor: '#4285f4' });
             } else if (containerData.type === 'gallery') {
-                // 解析图片路径
-                const resolvedImages = containerData.images.map(img => {
-                    // 如果是 wikilink 格式，尝试解析
-                    if (!img.startsWith('http') && !img.startsWith('data:')) {
-                        const resolved = resolveImagePath(img, this.app);
-                        return resolved || img;
-                    }
-                    return img;
-                });
+                const resolvedImages = containerData.images.map(img => resolveImagePath(img, this.app, sourcePath) ?? '');
                 containerHtml = renderGallery({ ...containerData, images: resolvedImages });
             }
 
@@ -143,9 +137,7 @@ export class MPConverter {
         });
     }
 
-    private static processElements(container: HTMLElement | null, enableImageCaptions: boolean = true): void {
-        if (!container) return;
-
+    private static processElements(container: HTMLElement, enableImageCaptions: boolean, sourcePath: string): void {
         // 1. 处理列表项内部元素，用section包裹
         container.querySelectorAll('li').forEach(li => {
             const section = createEl('section');
@@ -244,59 +236,26 @@ export class MPConverter {
             }
         });
 
-        // 3. 处理图片 (增强版：支持 Alt 文本作为注脚)
-        container.querySelectorAll('span.internal-embed[src]').forEach(el => {
-            const originalSpan = el as HTMLElement;
-            const src = originalSpan.getAttribute('src');
-            const alt = originalSpan.getAttribute('alt');
-
-            if (!src) return;
-
-            try {
-                const linktext = src.split('|')[0];
-                const file = this.app.metadataCache.getFirstLinkpathDest(linktext, '');
-                if (file) {
-                    const absolutePath = this.app.vault.adapter.getResourcePath(file.path);
-
-                    // 创建 figure 容器
-                    const figure = createEl('figure');
-                    figure.className = 'mp-image-container';
-                    figure.setCssStyles({ margin: '0 auto' });  // 居中
-                    figure.setCssStyles({ textAlign: 'center' }); // 内容居中
-                    figure.setCssStyles({ display: 'block' });
-
-                    const newImg = createEl('img');
-                    newImg.src = absolutePath;
-                    newImg.dataset.linktext = linktext; // Store original linktext for editing
-                    newImg.setCssStyles({ maxWidth: '100%' });
-                    newImg.setCssStyles({ display: 'inline-block' }); // 配合 textAlign center
-                    newImg.setCssStyles({ margin: '0' });
-
-                    if (alt) {
-                        newImg.alt = alt;
-                        figure.appendChild(newImg);
-
-                        if (enableImageCaptions) {
-                            // 添加 figcaption
-                            const figcaption = createEl('figcaption');
-                            figcaption.textContent = alt;
-                            figcaption.className = 'mp-image-caption';
-                            figcaption.setCssStyles({ textAlign: 'center' });
-                            figcaption.setCssStyles({ color: '#888' });
-                            figcaption.setCssStyles({ fontSize: '0.9em' });
-                            figcaption.setCssStyles({ marginTop: '6px' });
-                            figcaption.setCssStyles({ display: 'block' });
-                            figure.appendChild(figcaption);
-                        }
-                    } else {
-                        figure.appendChild(newImg);
-                    }
-
-                    originalSpan.parentNode?.replaceChild(figure, originalSpan);
-                }
-            } catch (error) {
-                console.error('图片处理失败:', error);
+        // Keep Obsidian's resolved image (including explicit dimensions). Never
+        // turn a note/PDF embed or its thumbnail into an article image.
+        container.querySelectorAll<HTMLElement>('span.internal-embed[src]').forEach(embed => {
+            const linktext = (embed.getAttribute('src') || '').split('|')[0].trim();
+            if (!isImagePath(linktext) && !embed.classList.contains('image-embed')) return;
+            const image = embed.querySelector('img') ?? createEl('img');
+            const rendered = image.getAttribute('src') || '';
+            const existing = /^(?:app|blob|data|https?):/i.test(rendered) && safeUrl(rendered, 'image');
+            if (!existing) {
+                const url = resolveImagePath(linktext, this.app, sourcePath);
+                // A missing src is deliberately caught by the shared validation gate.
+                if (url) image.src = url;
+                else image.removeAttribute('src');
             }
+            image.dataset.linktext = linktext;
+            const alt = embed.getAttribute('alt') ?? image.alt;
+            if (alt) image.alt = alt;
+            image.setCssStyles({ maxWidth: '100%', display: 'inline-block', margin: '0' });
+            embed.replaceWith(image);
+            wrapImageCaption(image, enableImageCaptions ? alt : '');
         });
 
         // 4. 处理注脚 (转换为尾注)

@@ -1,6 +1,7 @@
 import type { MPSettings } from './settings/settings';
 import { STANDARD_COMPONENT_IDS } from './core/components/standardComponents';
 import { safeHtmlToElement } from './core/security/safeDom';
+import { wrapImageCaption } from './core/resources/imageCaptions';
 
 type LayoutSettings = MPSettings['layoutEnhancements'];
 
@@ -384,20 +385,7 @@ function processImageCaptions(container: HTMLElement, settings: LayoutSettings):
         const alt = image.alt.trim();
         if (!alt || image.closest('figure')) return;
 
-        const figure = createEl('figure');
-        figure.className = 'mp-image-container';
-        figure.setCssStyles({ cssText: 'margin: 1em auto; text-align: center; display: block;' });
-
-        const clone = image.cloneNode(true) as HTMLImageElement;
-        figure.appendChild(clone);
-
-        const caption = createEl('figcaption');
-        caption.className = 'mp-image-caption';
-        caption.textContent = alt;
-        caption.setCssStyles({ cssText: 'text-align: center; color: #888; font-size: 0.9em; margin-top: 6px; display: block;' });
-        figure.appendChild(caption);
-
-        image.parentNode?.replaceChild(figure, image);
+        wrapImageCaption(image, alt);
     });
 }
 

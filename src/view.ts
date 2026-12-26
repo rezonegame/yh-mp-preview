@@ -1106,7 +1106,7 @@ export class MPView extends ItemView {
             if(!lease.isCurrent()) return false;
             await MarkdownRenderer.render(this.app,content,staging,file.path,component);
             if(!lease.isCurrent() || this.currentFile?.path !== file.path) return false;
-            MPConverter.formatContent(staging,content,this.settingsManager);
+            MPConverter.formatContent(staging,content,this.settingsManager,file.path);
             this.applyPresentation(staging);
             this.injectArticleChrome(staging);
             if(!lease.isCurrent()) return false;

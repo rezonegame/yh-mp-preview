@@ -93,15 +93,26 @@ export function applyGalleryStyle(container: HTMLElement, style: Partial<Gallery
     });
 }
 
-/**
- * 解析 Obsidian wikilink 图片路径
- * 返回可用的图片 URL
- */
-export function resolveImagePath(linktext: string, app: App): string | null {
+export function isImagePath(path: string): boolean {
+    return /\.(?:png|apng|jpe?g|gif|webp|avif|bmp|ico|svg|tiff?|heic)$/i.test(path);
+}
+
+/** Never let a missing vault attachment fall back to the document's base URL. */
+export function resolveImagePath(linktext: string, app: App, sourcePath = ''): string | null {
+    const value = linktext.trim();
+    if (/^[a-z][a-z0-9+.-]*:/i.test(value)) return safeUrl(value, 'image');
+    const path = value.split('|')[0].trim();
+    if (!path) return null;
+    let decoded = path;
     try {
-        const file = app.metadataCache.getFirstLinkpathDest(linktext.split('|')[0], '');
-        if (file) {
-            return app.vault.adapter.getResourcePath(file.path);
+        decoded = decodeURIComponent(path);
+    } catch {
+        // A literal percent sign is valid in a vault filename.
+    }
+    try {
+        const file = app.metadataCache.getFirstLinkpathDest(decoded, sourcePath);
+        if (file && isImagePath(file.path)) {
+            return safeUrl(app.vault.adapter.getResourcePath(file.path), 'image');
         }
     } catch (error) {
         console.error('图片解析失败:', error);
