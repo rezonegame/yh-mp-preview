@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.22.1-beta.1 (local candidate, unreleased)
+
+- Keep rich content, status and nested structure in Markdown tasks. Convert task checkboxes to static marks without permitting general form controls.
+- Resolve article and gallery attachments relative to the source note. Preserve existing embedded images, and avoid inserting block figures inside text paragraphs.
+- Cancel queued and in-flight refreshes when pausing or editing. Discard obsolete copy requests before writing to the clipboard.
+- No change to theme IDs, settings schema, export dimensions or note enhancement. Live preview still has a debounce. Waiting for newly typed Markdown on every output belongs to the next stage.
+
 ## 3.22.0
 
 - Promote user-accepted 3.22.0-beta.1 to stable without changing runtime source, JavaScript, CSS or dependencies. Add three theme-scoped palettes and theme/compact/airy reading density in the existing collapsed gallery controls.

@@ -1,5 +1,9 @@
 # yh-mp-preview
 
+> 稳定版为 3.22.0。本分支的 3.22.1-beta.1 是本地测试候选，未发布。改进任务清单中的图文保留、相对图片路径、图注和锁定预览。既有主题、快照和笔记增强设置不迁移。
+>
+> 复制前仍需确认实时预览已刷新。暂停或编辑预览后，临时改动保留在当前预览内，主动刷新、解除暂停或切换文章会重新排版。切换前请先保存所需成稿。分段图比例和导出宽度不变。恢复上一稳定版时请先备份插件目录，保留个人设置和快照，勿卸载清空数据。
+
 一个独立维护、持续演进的 Obsidian 排版工具，同时提供微信公众号排版工作台和可选的笔记阅读／编辑视图增强。公众号工作台可将 Markdown 转换为适合公众号后台粘贴的富文本，在本地完成预览、微调、复制和图片导出；笔记增强不改写 Markdown 原文。
 
 An independently maintained Markdown typesetting workbench for Obsidian: WeChat Official Account formatting, rich-text copying, image export, and optional note layout enhancements. Historical releases used MIT-licensed upstream implementation. The current rebuild and its provenance limits are documented below. No account, payment, AI service, or automatic publishing is required.
@@ -10,7 +14,7 @@ Prepare WeChat Official Account articles without leaving your vault. The workben
 
 Optional note-layout enhancements have separate settings and are disabled by default. Preview formatting does not rewrite Markdown. Editing an image caption is a separate, explicit action that updates the corresponding source text. Custom themes, hidden-theme preferences and typesetting snapshots remain supported.
 
-The plugin is free and desktop-only. It requires Obsidian 1.7.2 or later; this release was tested on Windows with Obsidian 1.13.7. Other platforms and older supported hosts were not tested in this round. There is no telemetry, payment requirement, account requirement or AI service. Referenced remote images may be requested from their original hosts during rendering, copying or export. No article text is uploaded to a maintainer-operated server.
+The plugin is free and desktop-only. It requires Obsidian 1.7.2 or later. Stable 3.22.0 was tested on Windows with Obsidian 1.13.7. Local candidate 3.22.1-beta.1 has not been validated in a live vault. There is no telemetry, payment requirement, account requirement or AI service. Referenced remote images may be requested from their original hosts during rendering, copying or export. No article text is uploaded to a maintainer-operated server.
 
 Version 3.19.0 rebuilds the remaining implementations identified by the source audit and embeds the maintainer-supplied personal-contact QR image offline. It continues in the original repository with the same plugin ID and BRAT address; previous releases remain available. Historical MIT attribution and dependency licenses are preserved. Exact-match checks are not proof of independent authorship or official-directory approval.
 

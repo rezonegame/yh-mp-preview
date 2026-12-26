@@ -1,0 +1,73 @@
+{
+  "version": "3.22.1-beta.1",
+  "scope": "local automated verification only",
+  "base": "a9d1f071a25233a85bf36da602e038c009f49067",
+  "changes": [
+    "4543316",
+    "35c3091",
+    "7aa43a6"
+  ],
+  "rollback": "3.22.0",
+  "node": "24.12.0",
+  "os": "Windows",
+  "productionBuild": "passed",
+  "verification": {
+    "command": "npm run verify",
+    "exitCode": 0,
+    "tests": 172,
+    "suites": 0,
+    "pass": 172,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "duration_ms": 157634.1292,
+    "results": [
+      "✔ 20 rounds: a slow previous copy cannot overwrite the latest request (2154.8667ms)",
+      "✔ native captions survive a complete HTML round trip without splitting paragraphs (600.8708ms)",
+      "✔ wiki captions survive a complete HTML round trip without splitting paragraphs (268.9276ms)",
+      "✔ wiki and parsed gallery resolve relative to each article, not the active note or vault root (1212.1091ms)",
+      "✔ resolved host image wins; non-image embeds are not coerced into pictures (63.2934ms)",
+      "✔ missing wiki and gallery images each block canonical export before resource loading (403.7355ms)",
+      "✔ a rich task keeps the correct attachment, link and code through the full article pipeline (507.0721ms)",
+      "✔ locking cancels queued refreshes; explicit refresh is still possible (103.3799ms)",
+      "✔ editing discards in-flight renders even when already locked (48.6542ms)",
+      "✔ 20 rounds each: lock, edit and switch while a render is pending (356.1498ms)",
+      "✔ flat task card retains its original appearance, live checked state and rich nodes (1240.4523ms)",
+      "✔ disabled enhancement retains the list and task status without a card (128.7743ms)",
+      "✔ ordinary lists and explicit checklists keep their original formatting (435.3285ms)",
+      "✔ unrelated controls and event handlers still block export (174.8117ms)"
+    ],
+    "checks": [
+      "Theme audit is current for 19 themes.",
+      "Core theme visual-style baseline is current for 19 themes.",
+      "WeChat compatibility baseline is current.",
+      "Host/security blockers: 0; remaining frozen legacy type findings: 0; warnings: 29. Full recommended lint has zero errors; warnings remain visible.",
+      "Release metadata is valid for 3.22.1-beta.1."
+    ]
+  },
+  "simulatedRounds": {
+    "lock": 20,
+    "manualEdit": 20,
+    "switch": 20,
+    "copy": 20
+  },
+  "lint": "✖ 29 problems (0 errors, 29 warnings)",
+  "releaseCheck": "Release metadata is valid for 3.22.1-beta.1.",
+  "syncCheck": "Version metadata is synchronized at 3.22.1-beta.1.",
+  "sha256": {
+    "main.js": "1D0E467C1E806D41D3B30D289CD2339C3ED8B5513DFFB079E156735BDD73EB68",
+    "styles.css": "E465AE61408F5BD2A87FA9CD72FEE1E188D6C9F34EEE97D940B3E6950B8494F6",
+    "manifest.json": "8176CE514538F71A58B47694517A7E2B785B633D0E994405018CB7ECD556A2D9"
+  },
+  "notRun": [
+    "native candidate installation",
+    "host UI interactions",
+    "real clipboard",
+    "WeChat paste, save and mobile preview",
+    "physical file downloads",
+    "BRAT",
+    "downgrade rehearsal",
+    "release"
+  ]
+}

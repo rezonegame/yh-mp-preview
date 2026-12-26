@@ -11058,11 +11058,23 @@ function renderGallery(gallery, style = {}) {
         </section>
     `;
 }
-function resolveImagePath(linktext, app) {
+function isImagePath(path) {
+  return /\.(?:png|apng|jpe?g|gif|webp|avif|bmp|ico|svg|tiff?|heic)$/i.test(path);
+}
+function resolveImagePath(linktext, app, sourcePath = "") {
+  const value = linktext.trim();
+  if (/^[a-z][a-z0-9+.-]*:/i.test(value)) return safeUrl(value, "image");
+  const path = value.split("|")[0].trim();
+  if (!path) return null;
+  let decoded = path;
   try {
-    const file = app.metadataCache.getFirstLinkpathDest(linktext.split("|")[0], "");
-    if (file) {
-      return app.vault.adapter.getResourcePath(file.path);
+    decoded = decodeURIComponent(path);
+  } catch (e) {
+  }
+  try {
+    const file = app.metadataCache.getFirstLinkpathDest(decoded, sourcePath);
+    if (file && isImagePath(file.path)) {
+      return safeUrl(app.vault.adapter.getResourcePath(file.path), "image");
     }
   } catch (error) {
     console.error("\u56FE\u7247\u89E3\u6790\u5931\u8D25:", error);
@@ -11084,6 +11096,31 @@ var STANDARD_COMPONENTS = [
   { id: "comparison-table", name: "\u5BF9\u6BD4\u8868", description: "\u4E24\u7EC4\u65B9\u6848\u6BD4\u8F83" }
 ];
 var STANDARD_COMPONENT_IDS = new Set(STANDARD_COMPONENTS.map((component) => component.id));
+
+// src/core/resources/imageCaptions.ts
+function wrapImageCaption(image, caption) {
+  const parent = image.parentElement;
+  if (!parent || image.closest("figure, .internal-embed, a, picture")) return;
+  const wiki = image.hasAttribute("data-linktext");
+  if (!wiki && !caption) return;
+  const paragraph = parent.tagName === "P";
+  if (!paragraph && !parent.matches("section, div, article, blockquote, li, td, th")) return;
+  const standalone = Array.from(parent.childNodes).every((node) => {
+    if (node === image || node.nodeType === Node.COMMENT_NODE) return true;
+    if (node.nodeType === Node.TEXT_NODE) return !/[^\t\n\r ]/.test(node.textContent || "");
+    return !paragraph && node.matches("p, section, div, figure, h1, h2, h3, h4, h5, h6, blockquote, ol, ul, table, pre, hr");
+  });
+  if (!standalone) return;
+  const figure = createEl("figure", { cls: "mp-image-container" });
+  figure.setCssStyles({ margin: wiki ? "0 auto" : "1em auto", textAlign: "center", display: "block" });
+  (paragraph ? parent : image).replaceWith(figure);
+  figure.appendChild(image);
+  if (caption) {
+    const label = figure.createEl("figcaption", { cls: "mp-image-caption" });
+    label.textContent = caption;
+    label.setCssStyles({ textAlign: "center", color: "#888", fontSize: "0.9em", marginTop: "6px", display: "block" });
+  }
+}
 
 // src/layoutEnhancer.ts
 var DEFAULT_ACCENT = "#4285f4";
@@ -11360,42 +11397,53 @@ function processAutoToc(container, settings, rendered) {
   }
   container.prepend(toc);
 }
+function hasEventAttribute(element) {
+  return element.getAttributeNames().some((name) => /^on/i.test(name));
+}
+function readTask(item) {
+  var _a;
+  if (item.hasAttribute("data-mp-task-static")) return null;
+  const input = item.querySelector(
+    ':scope > input[type="checkbox"], :scope > p:first-child > input[type="checkbox"]'
+  );
+  const status = item.getAttribute("data-task");
+  if (!item.classList.contains("task-list-item") && status === null && !(input == null ? void 0 : input.classList.contains("task-list-item-checkbox"))) return null;
+  if (input && hasEventAttribute(input)) return null;
+  const checked = (_a = input == null ? void 0 : input.checked) != null ? _a : status === null ? item.classList.contains("is-checked") : /^x$/i.test(status);
+  const custom = status && !/^[ xX]$/.test(status) ? status : null;
+  return { item, input, checked, custom };
+}
 function processTaskLists(container, settings) {
-  if (!settings.enableTaskListEnhancement) return;
-  container.querySelectorAll("ul").forEach((list) => {
-    var _a;
+  container.querySelectorAll("ul, ol").forEach((list) => {
     const items = Array.from(list.querySelectorAll(":scope > li"));
-    const taskItems = items.filter((item) => item.classList.contains("task-list-item") || item.querySelector('input[type="checkbox"]'));
-    if (taskItems.length === 0 || taskItems.length !== items.length) return;
-    const rows = taskItems.map((item) => {
-      var _a2, _b;
-      const input = item.querySelector('input[type="checkbox"]');
-      const status = (input == null ? void 0 : input.checked) ? "done" : "pending";
-      const clone2 = item.cloneNode(true);
-      (_a2 = clone2.querySelector('input[type="checkbox"]')) == null ? void 0 : _a2.remove();
-      return [status, ((_b = clone2.textContent) == null ? void 0 : _b.trim()) || ""];
-    });
-    (_a = list.parentNode) == null ? void 0 : _a.replaceChild(renderChecklistRows(rows), list);
+    const tasks = items.map(readTask).filter((task) => task !== null);
+    if (!tasks.length) return;
+    if (settings.enableTaskListEnhancement && list.tagName === "UL" && !list.closest("li") && !list.querySelector("ul, ol") && tasks.length === list.children.length && !hasEventAttribute(list) && tasks.every((task) => !task.custom && !hasEventAttribute(task.item))) {
+      const card = renderChecklistRows(tasks.map((task) => [task.checked ? "done" : "pending", ""]));
+      const bodies = card.querySelectorAll(":scope > div > span + span > span:first-child");
+      tasks.forEach(({ item, input }, index) => {
+        input == null ? void 0 : input.remove();
+        bodies[index].append(...Array.from(item.childNodes));
+      });
+      list.replaceWith(card);
+      return;
+    }
+    for (const { item, input, checked, custom } of tasks) {
+      const marker2 = createSpan();
+      marker2.textContent = custom ? `[${custom}] ` : checked ? "\u2611 " : "\u2610 ";
+      if (input) input.replaceWith(marker2);
+      else item.prepend(marker2);
+      item.setAttribute("data-mp-task-static", "");
+    }
   });
 }
 function processImageCaptions(container, settings) {
   if (!settings.enableImageCaptions) return;
   container.querySelectorAll("img[alt]").forEach((img) => {
-    var _a;
     const image = img;
     const alt = image.alt.trim();
     if (!alt || image.closest("figure")) return;
-    const figure = createEl("figure");
-    figure.className = "mp-image-container";
-    figure.setCssStyles({ cssText: "margin: 1em auto; text-align: center; display: block;" });
-    const clone2 = image.cloneNode(true);
-    figure.appendChild(clone2);
-    const caption = createEl("figcaption");
-    caption.className = "mp-image-caption";
-    caption.textContent = alt;
-    caption.setCssStyles({ cssText: "text-align: center; color: #888; font-size: 0.9em; margin-top: 6px; display: block;" });
-    figure.appendChild(caption);
-    (_a = image.parentNode) == null ? void 0 : _a.replaceChild(figure, image);
+    wrapImageCaption(image, alt);
   });
 }
 function processTables(container, settings) {
@@ -11432,7 +11480,7 @@ var MPConverter = class {
   static initialize(app) {
     this.app = app;
   }
-  static formatContent(element, markdownContent, settingsManager) {
+  static formatContent(element, markdownContent, settingsManager, sourcePath = "") {
     if (element.querySelector(":scope > .mp-content-section[data-mp-converted]")) return;
     const section = createEl("section");
     section.className = "mp-content-section";
@@ -11447,12 +11495,12 @@ var MPConverter = class {
       }
     }
     if (markdownContent) {
-      this.processContainerBlocks(section, markdownContent);
+      this.processContainerBlocks(section, markdownContent, sourcePath);
     }
     if (settingsManager) {
       applyLayoutEnhancements(section, settingsManager.getSettings());
     }
-    this.processElements(section, (settingsManager == null ? void 0 : settingsManager.getSettings().layoutEnhancements.enableImageCaptions) !== false);
+    this.processElements(section, (settingsManager == null ? void 0 : settingsManager.getSettings().layoutEnhancements.enableImageCaptions) !== false, sourcePath);
     section.setAttribute("data-mp-converted", "true");
     Array.from(section.children).forEach((block, index) => block.setAttribute("data-mp-block-id", `block-${index}`));
   }
@@ -11492,7 +11540,7 @@ var MPConverter = class {
    * 处理容器代码块 (```dialogue, ```gallery)
    * 将代码块转换为对应的容器 HTML
    */
-  static processContainerBlocks(container, markdown) {
+  static processContainerBlocks(container, markdown, sourcePath) {
     const containers = parseContainers(markdown);
     const consumed = /* @__PURE__ */ new Set();
     container.querySelectorAll("pre > code").forEach((codeEl) => {
@@ -11515,11 +11563,8 @@ var MPConverter = class {
         containerHtml = renderDialogue(containerData, { accentColor: "#4285f4" });
       } else if (containerData.type === "gallery") {
         const resolvedImages = containerData.images.map((img) => {
-          if (!img.startsWith("http") && !img.startsWith("data:")) {
-            const resolved = resolveImagePath(img, this.app);
-            return resolved || img;
-          }
-          return img;
+          var _a2;
+          return (_a2 = resolveImagePath(img, this.app, sourcePath)) != null ? _a2 : "";
         });
         containerHtml = renderGallery({ ...containerData, images: resolvedImages });
       }
@@ -11530,8 +11575,7 @@ var MPConverter = class {
       }
     });
   }
-  static processElements(container, enableImageCaptions = true) {
-    if (!container) return;
+  static processElements(container, enableImageCaptions, sourcePath) {
     container.querySelectorAll("li").forEach((li) => {
       const section = createEl("section");
       while (li.firstChild) {
@@ -11608,50 +11652,24 @@ var MPConverter = class {
         if (copyButton) copyButton.remove();
       }
     });
-    container.querySelectorAll("span.internal-embed[src]").forEach((el) => {
-      var _a;
-      const originalSpan = el;
-      const src = originalSpan.getAttribute("src");
-      const alt = originalSpan.getAttribute("alt");
-      if (!src) return;
-      try {
-        const linktext = src.split("|")[0];
-        const file = this.app.metadataCache.getFirstLinkpathDest(linktext, "");
-        if (file) {
-          const absolutePath = this.app.vault.adapter.getResourcePath(file.path);
-          const figure = createEl("figure");
-          figure.className = "mp-image-container";
-          figure.setCssStyles({ margin: "0 auto" });
-          figure.setCssStyles({ textAlign: "center" });
-          figure.setCssStyles({ display: "block" });
-          const newImg = createEl("img");
-          newImg.src = absolutePath;
-          newImg.dataset.linktext = linktext;
-          newImg.setCssStyles({ maxWidth: "100%" });
-          newImg.setCssStyles({ display: "inline-block" });
-          newImg.setCssStyles({ margin: "0" });
-          if (alt) {
-            newImg.alt = alt;
-            figure.appendChild(newImg);
-            if (enableImageCaptions) {
-              const figcaption = createEl("figcaption");
-              figcaption.textContent = alt;
-              figcaption.className = "mp-image-caption";
-              figcaption.setCssStyles({ textAlign: "center" });
-              figcaption.setCssStyles({ color: "#888" });
-              figcaption.setCssStyles({ fontSize: "0.9em" });
-              figcaption.setCssStyles({ marginTop: "6px" });
-              figcaption.setCssStyles({ display: "block" });
-              figure.appendChild(figcaption);
-            }
-          } else {
-            figure.appendChild(newImg);
-          }
-          (_a = originalSpan.parentNode) == null ? void 0 : _a.replaceChild(figure, originalSpan);
-        }
-      } catch (error) {
-        console.error("\u56FE\u7247\u5904\u7406\u5931\u8D25:", error);
+    container.querySelectorAll("span.internal-embed[src]").forEach((embed) => {
+      var _a, _b;
+      const linktext = (embed.getAttribute("src") || "").split("|")[0].trim();
+      if (!isImagePath(linktext) && !embed.classList.contains("image-embed")) return;
+      const image = (_a = embed.querySelector("img")) != null ? _a : createEl("img");
+      const rendered = image.getAttribute("src") || "";
+      const existing = /^(?:app|blob|data|https?):/i.test(rendered) && safeUrl(rendered, "image");
+      if (!existing) {
+        const url = resolveImagePath(linktext, this.app, sourcePath);
+        if (url) image.src = url;
+        else image.removeAttribute("src");
       }
+      image.dataset.linktext = linktext;
+      const alt = (_b = embed.getAttribute("alt")) != null ? _b : image.alt;
+      if (alt) image.alt = alt;
+      image.setCssStyles({ maxWidth: "100%", display: "inline-block", margin: "0" });
+      embed.replaceWith(image);
+      wrapImageCaption(image, enableImageCaptions ? alt : "");
     });
     const footnoteRefs = container.querySelectorAll("a.footnote-link");
     const footnotesMap = /* @__PURE__ */ new Map();
@@ -13109,23 +13127,36 @@ var CopyManager = class {
     return preparation;
   }
   static async copyToClipboard(element, options = {}, resources = {}) {
-    var _a;
+    var _a, _b, _c, _d;
+    if ((_a = resources.signal) == null ? void 0 : _a.aborted) throw new Error("\u64CD\u4F5C\u5DF2\u53D6\u6D88");
+    (_b = this.activeCopy) == null ? void 0 : _b.abort();
+    const request = new AbortController();
+    this.activeCopy = request;
+    const cancel = () => request.abort();
+    (_c = resources.signal) == null ? void 0 : _c.addEventListener("abort", cancel, { once: true });
     try {
-      const prepared = await this.prepareForExport(element, options, resources);
+      const prepared = await this.prepareForExport(element, options, { ...resources, signal: request.signal });
       const clipData = new ClipboardItem({
         "text/html": new Blob([prepared.html], { type: "text/html" }),
         "text/plain": new Blob([prepared.text], { type: "text/plain" })
       });
-      if ((_a = resources.signal) == null ? void 0 : _a.aborted) throw new Error("\u64CD\u4F5C\u5DF2\u53D6\u6D88");
+      request.signal.throwIfAborted();
       await navigator.clipboard.write([clipData]);
+      request.signal.throwIfAborted();
       new import_obsidian3.Notice("\u5DF2\u590D\u5236\u5230\u526A\u8D34\u677F");
       return prepared.validation;
     } catch (error) {
+      if (request.signal.aborted) throw new DOMException("\u64CD\u4F5C\u5DF2\u53D6\u6D88", "AbortError");
       new import_obsidian3.Notice(`\u590D\u5236\u5931\u8D25\uFF1A${error instanceof Error ? error.message : "\u672A\u77E5\u9519\u8BEF"}`);
       throw error;
+    } finally {
+      (_d = resources.signal) == null ? void 0 : _d.removeEventListener("abort", cancel);
+      if (this.activeCopy === request) this.activeCopy = null;
     }
   }
 };
+// All panes share a clipboard. Exports have their own lifetimes.
+CopyManager.activeCopy = null;
 
 // src/templateManager.ts
 var import_obsidian4 = require("obsidian");
@@ -13739,7 +13770,7 @@ var ThemeTrialSession = class {
 };
 
 // src/styles/view/article-base.css
-var article_base_default = "/* Shared unchanged display rules: main article viewport and read-only gallery. */\n.mp-content-section { padding: 16px 20px; }\n.mp-content-section > :is(h1,h2,h3):first-child { margin-block-start: 0; }\n.mp-content-section :is(p,ul,ol) { padding: 0; margin: 0; }\n.mp-content-section :is(a,.footnote-ref,.footnote-backref) { color: var(--text-accent); text-decoration: none; }\n.mp-content-section table { width: 100%; margin-block: 1em; border-collapse: collapse; }\n.mp-content-section :is(td,th) { padding: 8px; border: 1px solid var(--background-modifier-border); }\n.mp-content-section hr { border: 0; border-block-start: 1px solid var(--background-modifier-border); margin-block: 20px; }\n.mp-content-section img { display: block; max-inline-size: 100%; block-size: auto; margin: 1em auto; }\n.mp-content-section .task-list-item { list-style-type: none; }\n.mp-content-section .task-list-item input { margin-inline-end: 6px; }\n.mp-content-section blockquote p { line-height: inherit; }\n";
+var article_base_default = "/* Shared unchanged display rules: main article viewport and read-only gallery. */\r\n.mp-content-section { padding: 16px 20px; }\r\n.mp-content-section > :is(h1,h2,h3):first-child { margin-block-start: 0; }\r\n.mp-content-section :is(p,ul,ol) { padding: 0; margin: 0; }\r\n.mp-content-section :is(a,.footnote-ref,.footnote-backref) { color: var(--text-accent); text-decoration: none; }\r\n.mp-content-section table { width: 100%; margin-block: 1em; border-collapse: collapse; }\r\n.mp-content-section :is(td,th) { padding: 8px; border: 1px solid var(--background-modifier-border); }\r\n.mp-content-section hr { border: 0; border-block-start: 1px solid var(--background-modifier-border); margin-block: 20px; }\r\n.mp-content-section img { display: block; max-inline-size: 100%; block-size: auto; margin: 1em auto; }\r\n.mp-content-section .task-list-item { list-style-type: none; }\r\n.mp-content-section .task-list-item input { margin-inline-end: 6px; }\r\n.mp-content-section blockquote p { line-height: inherit; }\r\n";
 
 // src/core/render/previewAnchor.ts
 function capturePreviewAnchor(scroller, article) {
@@ -15864,6 +15895,8 @@ var MPView = class extends import_obsidian9.ItemView {
     this.session = new PreviewSession();
     this.renderComponent = null;
     this.exportController = new AbortController();
+    this.copyRequest = null;
+    this.copyFeedbackTimer = null;
     this.validationReport = null;
     this.gallery = null;
     this.galleryBaseline = null;
@@ -15918,7 +15951,8 @@ var MPView = class extends import_obsidian9.ItemView {
     this.galleryObserver = null;
     this.session.close();
     this.exportController.abort();
-    if (this.updateTimer) window.clearTimeout(this.updateTimer);
+    this.clearPendingRefresh();
+    this.cancelCopy();
     (_c = this.renderComponent) == null ? void 0 : _c.unload();
     this.renderComponent = null;
   }
@@ -16243,6 +16277,9 @@ var MPView = class extends import_obsidian9.ItemView {
           new import_obsidian9.Notice(`\u53D1\u73B0 ${validation.errors} \u9879\u963B\u65AD\u95EE\u9898\uFF0C\u8BF7\u5148\u5728\u201C\u68C0\u67E5\u201D\u533A\u57DF\u5904\u7406`);
           return;
         }
+        this.cancelCopy();
+        const request = new AbortController();
+        this.copyRequest = request;
         this.copyButton.disabled = true;
         this.copyButton.setText("\u590D\u5236\u4E2D...");
         try {
@@ -16252,18 +16289,22 @@ var MPView = class extends import_obsidian9.ItemView {
             themeId,
             recipeId: copySettings.v3.selectedRecipeId,
             palette: this.getActiveWechatAppearance().palette
-          }, { signal: this.exportController.signal });
+          }, { signal: request.signal });
+          if (request.signal.aborted) return;
           this.copyButton.setText(validation2.warnings > 0 ? `\u590D\u5236\u6210\u529F\uFF08${validation2.warnings} \u9879\u517C\u5BB9\u6027\u63D0\u793A\uFF09` : "\u590D\u5236\u6210\u529F");
-          window.setTimeout(() => {
-            this.copyButton.disabled = false;
-            this.copyButton.setText("Pub \u590D\u5236");
-          }, 2e3);
         } catch (error) {
-          this.copyButton.setText("\u590D\u5236\u5931\u8D25");
-          window.setTimeout(() => {
-            this.copyButton.disabled = false;
-            this.copyButton.setText("Pub \u590D\u5236");
-          }, 2e3);
+          if (request.signal.aborted) return;
+          this.copyButton.setText(error instanceof Error && error.name === "AbortError" ? "Pub \u590D\u5236" : "\u590D\u5236\u5931\u8D25");
+        } finally {
+          if (this.copyRequest === request) {
+            this.copyRequest = null;
+            this.copyFeedbackTimer = window.setTimeout(() => {
+              var _a2;
+              this.copyFeedbackTimer = null;
+              this.copyButton.disabled = !this.currentFile || !!((_a2 = this.validationReport) == null ? void 0 : _a2.errors);
+              this.copyButton.setText("Pub \u590D\u5236");
+            }, 2e3);
+          }
         }
       }
     });
@@ -16279,6 +16320,14 @@ var MPView = class extends import_obsidian9.ItemView {
     );
     const currentFile = this.app.workspace.getActiveFile();
     await this.onFileOpen(currentFile);
+  }
+  cancelCopy() {
+    var _a, _b;
+    (_a = this.copyRequest) == null ? void 0 : _a.abort();
+    this.copyRequest = null;
+    if (this.copyFeedbackTimer !== null) window.clearTimeout(this.copyFeedbackTimer);
+    this.copyFeedbackTimer = null;
+    (_b = this.copyButton) == null ? void 0 : _b.setText("Pub \u590D\u5236");
   }
   updateControlsState(enabled) {
     var _a;
@@ -16613,21 +16662,24 @@ var MPView = class extends import_obsidian9.ItemView {
     }
   }
   async onFileOpen(file) {
-    var _a, _b, _c, _d;
-    (_a = this.gallery) == null ? void 0 : _a.invalidate();
+    var _a, _b, _c, _d, _e;
+    if (file && file.path === ((_a = this.currentFile) == null ? void 0 : _a.path) && this.isPreviewLocked) return;
+    this.clearPendingRefresh();
+    (_b = this.gallery) == null ? void 0 : _b.invalidate();
     this.session.invalidate();
     this.previewEl.removeAttribute("aria-busy");
-    if (((_b = this.currentFile) == null ? void 0 : _b.path) !== (file == null ? void 0 : file.path)) {
+    if (((_c = this.currentFile) == null ? void 0 : _c.path) !== (file == null ? void 0 : file.path)) {
+      this.cancelCopy();
       this.isEditMode = false;
       this.previewEl.contentEditable = "false";
       this.previewEl.classList.remove("mp-edit-mode");
       (0, import_obsidian9.setIcon)(this.editButton, "pencil");
       this.editButton.setAttribute("title", "\u7F16\u8F91\u9884\u89C8\u6587\u5B57");
-      (_c = this.renderComponent) == null ? void 0 : _c.unload();
+      (_d = this.renderComponent) == null ? void 0 : _d.unload();
       this.renderComponent = null;
       this.previewEl.empty();
     }
-    if (((_d = this.currentFile) == null ? void 0 : _d.path) !== (file == null ? void 0 : file.path)) {
+    if (((_e = this.currentFile) == null ? void 0 : _e.path) !== (file == null ? void 0 : file.path)) {
       this.session.headerEnabled = false;
       this.session.footerEnabled = false;
     }
@@ -16648,6 +16700,11 @@ var MPView = class extends import_obsidian9.ItemView {
     await this.updatePreview();
   }
   setPreviewLocked(pause) {
+    if (pause) {
+      this.clearPendingRefresh();
+      this.session.invalidate();
+      this.previewEl.removeAttribute("aria-busy");
+    }
     this.isPreviewLocked = pause;
     (0, import_obsidian9.setIcon)(this.lockButton, pause ? "lock" : "unlock");
     this.lockButton.setAttribute("aria-pressed", String(pause));
@@ -16670,9 +16727,7 @@ var MPView = class extends import_obsidian9.ItemView {
       this.previewEl.classList.add("mp-edit-mode");
       (0, import_obsidian9.setIcon)(this.editButton, "pencil-off");
       this.editButton.setAttribute("title", "\u9000\u51FA\u7F16\u8F91\u6A21\u5F0F");
-      if (!this.isPreviewLocked) {
-        this.setPreviewLocked(true);
-      }
+      this.setPreviewLocked(true);
       new import_obsidian9.Notice("\u5DF2\u8FDB\u5165\u7F16\u8F91\u6A21\u5F0F \u2014 \u4FEE\u6539\u4EC5\u5F71\u54CD\u590D\u5236\u5185\u5BB9");
     } else {
       this.previewEl.contentEditable = "false";
@@ -16749,23 +16804,27 @@ var MPView = class extends import_obsidian9.ItemView {
         this.previewEl.appendChild(seoSection);
       }
     }
-    if (!this.isPreviewLocked) {
-      this.setPreviewLocked(true);
-    }
+    this.setPreviewLocked(true);
     new import_obsidian9.Notice("SEO \u9690\u85CF\u6587\u5B57\u5DF2\u63D2\u5165");
   }
+  clearPendingRefresh() {
+    if (this.updateTimer !== null) window.clearTimeout(this.updateTimer);
+    this.updateTimer = null;
+  }
   onFileModify(file) {
-    if (file === this.currentFile && !this.isPreviewLocked) {
-      if (this.updateTimer) {
-        window.clearTimeout(this.updateTimer);
-      }
-      this.updateTimer = window.setTimeout(() => {
-        runAction(() => this.updatePreview());
-      }, 500);
-    }
+    if (file !== this.currentFile || this.isPreviewLocked) return;
+    this.clearPendingRefresh();
+    const timer = window.setTimeout(() => {
+      runAction(async () => {
+        if (this.updateTimer !== timer || this.isPreviewLocked || file !== this.currentFile) return;
+        await this.updatePreview();
+      });
+    }, 500);
+    this.updateTimer = timer;
   }
   async updatePreview() {
     var _a, _b, _c;
+    this.clearPendingRefresh();
     (_a = this.gallery) == null ? void 0 : _a.invalidate();
     if (!this.currentFile) return false;
     const file = this.currentFile;
@@ -16783,7 +16842,7 @@ var MPView = class extends import_obsidian9.ItemView {
       if (!lease.isCurrent()) return false;
       await import_obsidian9.MarkdownRenderer.render(this.app, content, staging, file.path, component);
       if (!lease.isCurrent() || ((_b = this.currentFile) == null ? void 0 : _b.path) !== file.path) return false;
-      MPConverter.formatContent(staging, content, this.settingsManager);
+      MPConverter.formatContent(staging, content, this.settingsManager, file.path);
       this.applyPresentation(staging);
       this.injectArticleChrome(staging);
       if (!lease.isCurrent()) return false;
