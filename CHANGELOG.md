@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.22.2
+
+- Update DOMPurify to 3.5.2 to address dependency advisories.
+
+- Apply allowlisted article styles for WeChat export and use the existing help button CSS.
+- Upgrade the official ESLint rules, check manifest and package metadata, require exact stable tags and check public directory synchronization after release.
+- Automated regression coverage only. No settings migration or new runtime dependencies.
+
 ## 3.22.1
 
 Stable release of the locally tested 3.22.1-beta.1 code. Automated tests only; no BRAT, live Obsidian or WeChat acceptance run for this patch.

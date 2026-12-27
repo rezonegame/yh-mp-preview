@@ -1,3 +1,4 @@
+import { setSafeInlineStyle, mergeArticleStyles } from './core/security/safeDom';
 import { App } from 'obsidian';
 import type { SettingsManager } from './settings/settings';
 import { parseContainers, renderDialogue, renderGallery } from './containers';
@@ -67,18 +68,18 @@ export class MPConverter {
 
         const card = createDiv();
         card.className = 'mp-frontmatter-card';
-        card.setCssStyles({ cssText: 'background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; padding: 24px 28px; margin: 0 0 24px 0; border-radius: 12px; text-align: center;' });
+        setSafeInlineStyle(card, 'background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; padding: 24px 28px; margin: 0 0 24px 0; border-radius: 12px; text-align: center;');
 
         const titleEl = createEl('h1');
         titleEl.className = 'mp-fm-title';
         titleEl.textContent = title;
-        titleEl.setCssStyles({ cssText: 'margin: 0 0 8px 0; font-size: 1.6em; font-weight: 700; color: #fff; line-height: 1.3;' });
+        setSafeInlineStyle(titleEl, 'margin: 0 0 8px 0; font-size: 1.6em; font-weight: 700; color: #fff; line-height: 1.3;');
         card.appendChild(titleEl);
 
         if (author || date) {
             const metaEl = createDiv();
             metaEl.className = 'mp-fm-meta';
-            metaEl.setCssStyles({ cssText: 'font-size: 0.9em; opacity: 0.85; color: #f0f0f0;' });
+            setSafeInlineStyle(metaEl, 'font-size: 0.9em; opacity: 0.85; color: #f0f0f0;');
             const parts: string[] = [];
             if (author) parts.push(author);
             if (date) parts.push(date);
@@ -187,12 +188,12 @@ export class MPConverter {
             const calloutDiv = createDiv();
             calloutDiv.className = 'mp-callout';
             calloutDiv.setAttribute('data-callout-type', calloutType);
-            calloutDiv.setCssStyles({ cssText: `border-left: 4px solid ${config.color}; background: ${config.color}11; padding: 12px 16px; margin: 16px 0; border-radius: 0 8px 8px 0;` });
+            setSafeInlineStyle(calloutDiv, `border-left: 4px solid ${config.color}; background: ${config.color}11; padding: 12px 16px; margin: 16px 0; border-radius: 0 8px 8px 0;`);
 
             // 标题行
             const titleDiv = createDiv();
             titleDiv.className = 'mp-callout-title';
-            titleDiv.setCssStyles({ cssText: `font-weight: bold; color: ${config.color}; margin-bottom: 8px; font-size: 1em; display: flex; align-items: center; gap: 6px;` });
+            setSafeInlineStyle(titleDiv, `font-weight: bold; color: ${config.color}; margin-bottom: 8px; font-size: 1em; display: flex; align-items: center; gap: 6px;`);
             const iconEl = createSpan();
             iconEl.textContent = config.icon;
             const labelEl = createSpan();
@@ -204,7 +205,7 @@ export class MPConverter {
             if (contentEl) {
                 const contentDiv = createDiv();
                 contentDiv.className = 'mp-callout-content';
-                contentDiv.setCssStyles({ cssText: 'color: #333; line-height: 1.7;' });
+                setSafeInlineStyle(contentDiv, 'color: #333; line-height: 1.7;');
                 contentDiv.append(...Array.from(contentEl.childNodes, node => node.cloneNode(true)));
                 calloutDiv.appendChild(contentDiv);
             }
@@ -253,7 +254,7 @@ export class MPConverter {
             image.dataset.linktext = linktext;
             const alt = embed.getAttribute('alt') ?? image.alt;
             if (alt) image.alt = alt;
-            image.setCssStyles({ maxWidth: '100%', display: 'inline-block', margin: '0' });
+            mergeArticleStyles(image, { maxWidth: '100%', display: 'inline-block', margin: '0' });
             embed.replaceWith(image);
             wrapImageCaption(image, enableImageCaptions ? alt : '');
         });
@@ -280,8 +281,8 @@ export class MPConverter {
             // 处理正文引用: [^1] -> [1]
             footnoteRefs.forEach((ref, index) => {
                 ref.textContent = `[${index + 1}]`;
-                (ref as HTMLElement).setCssStyles({ textDecoration: 'none' });
-                (ref as HTMLElement).setCssStyles({ color: 'var(--text-accent)' });
+                mergeArticleStyles((ref as HTMLElement), { textDecoration: 'none' });
+                mergeArticleStyles((ref as HTMLElement), { color: 'var(--text-accent)' });
                 // 移除 href 防止跳转（或者保留跳转但通过样式弱化）
                 ref.removeAttribute('href');
             });
@@ -291,9 +292,9 @@ export class MPConverter {
             if (!refSection) {
                 const hr = createEl('hr');
                 hr.className = 'mp-footnote-separator';
-                hr.setCssStyles({ margin: '30px 0 20px' });
-                hr.setCssStyles({ border: 'none' });
-                hr.setCssStyles({ borderTop: '1px dashed #ccc' });
+                mergeArticleStyles(hr, { margin: '30px 0 20px' });
+                mergeArticleStyles(hr, { border: 'none' });
+                mergeArticleStyles(hr, { borderTop: '1px dashed #ccc' });
                 container.appendChild(hr);
 
                 refSection = createEl('section');
@@ -302,9 +303,9 @@ export class MPConverter {
                 const title = createEl('h3');
                 title.textContent = '参考资料';
                 title.className = 'mp-reference-title';
-                title.setCssStyles({ fontSize: '1.1em' });
-                title.setCssStyles({ fontWeight: 'bold' });
-                title.setCssStyles({ marginBottom: '10px' });
+                mergeArticleStyles(title, { fontSize: '1.1em' });
+                mergeArticleStyles(title, { fontWeight: 'bold' });
+                mergeArticleStyles(title, { marginBottom: '10px' });
                 refSection.appendChild(title);
 
                 container.appendChild(refSection);
@@ -313,10 +314,10 @@ export class MPConverter {
             // 清空旧内容（如果多次渲染）并添加新列表
             // 这里我们简单追加
             const list = createEl('ol');
-            list.setCssStyles({ paddingLeft: '20px' });
-            list.setCssStyles({ margin: '0' });
-            list.setCssStyles({ fontSize: '0.9em' });
-            list.setCssStyles({ color: '#666' });
+            mergeArticleStyles(list, { paddingLeft: '20px' });
+            mergeArticleStyles(list, { margin: '0' });
+            mergeArticleStyles(list, { fontSize: '0.9em' });
+            mergeArticleStyles(list, { color: '#666' });
 
             // 按照引用顺序重新生成列表
             footnoteRefs.forEach((ref) => {
@@ -330,7 +331,7 @@ export class MPConverter {
             footnoteItems.forEach((item) => {
                 const li = createEl('li');
                 li.append(...Array.from(item.childNodes, node => node.cloneNode(true)));
-                li.setCssStyles({ marginBottom: '4px' });
+                mergeArticleStyles(li, { marginBottom: '4px' });
                 list.appendChild(li);
             });
 

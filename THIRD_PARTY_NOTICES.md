@@ -33,7 +33,7 @@ the public approval required by the official directory's fork policy.
 | [html2canvas](https://github.com/niklasvh/html2canvas) | 1.4.1 | [MIT](LICENSES/html2canvas.txt) | Full-article and segmented image capture |
 | [nanoid](https://github.com/ai/nanoid) | 5.1.16 | [MIT](LICENSES/nanoid.txt) | Local identifiers |
 | [pangu](https://github.com/vinta/pangu.js) | 7.2.0 | [MIT](LICENSES/pangu.txt) | Chinese/Latin spacing |
-| [DOMPurify](https://github.com/cure53/DOMPurify) | 3.4.16 | [MPL-2.0 OR Apache-2.0](LICENSES/DOMPurify.txt) | HTML sanitization |
+| [DOMPurify](https://github.com/cure53/DOMPurify) | 3.5.2 | [MPL-2.0 OR Apache-2.0](LICENSES/DOMPurify.txt) | HTML sanitization |
 
 The v3 source and distribution are licensed under AGPL-3.0-or-later. These
 dependency notices do not replace the licenses included with their packages.

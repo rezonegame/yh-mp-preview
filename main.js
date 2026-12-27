@@ -8493,9 +8493,6 @@ __export(main_exports, {
 module.exports = __toCommonJS(main_exports);
 var import_obsidian23 = require("obsidian");
 
-// src/view.ts
-var import_obsidian9 = require("obsidian");
-
 // node_modules/dompurify/dist/purify.es.mjs
 function _OverloadYield(e, d) {
   this.v = e, this.k = d;
@@ -8505,35 +8502,33 @@ function _arrayLikeToArray(r, a) {
   for (var e = 0, n = Array(a); e < a; e++) n[e] = r[e];
   return n;
 }
-function _arrayWithHoles(r) {
-  if (Array.isArray(r)) return r;
-}
 function _iterableToArrayLimit(r, l) {
   var t = null == r ? null : "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"];
+  if (Array.isArray(r) && (null == t || t === ("undefined" != typeof Symbol && [][Symbol.iterator]) || t === []["@@iterator"])) return r;
   if (null != t) {
-    var e, n, i, u, a = [], f = true, o = false;
+    var e, n, i, a, o = [], u = true, f = false;
     try {
       if (i = (t = t.call(r)).next, 0 === l) {
         if (Object(t) !== t) return;
-        f = false;
-      } else for (; !(f = (e = i.call(t)).done) && (a.push(e.value), a.length !== l); f = true) ;
+        u = false;
+      } else for (; !(u = (e = i.call(t)).done) && (o.push(e.value), o.length !== l); u = true) ;
     } catch (r2) {
-      o = true, n = r2;
+      f = true, n = r2;
     } finally {
       try {
-        if (!f && null != t.return && (u = t.return(), Object(u) !== u)) return;
+        if (!u && null != (a = t.return) && (a = a.call(t), Object(a) !== a)) return;
       } finally {
-        if (o) throw n;
+        if (f) throw n;
       }
     }
-    return a;
+    return o;
   }
 }
 function _nonIterableRest() {
   throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
 }
 function _slicedToArray(r, e) {
-  return _arrayWithHoles(r) || _iterableToArrayLimit(r, e) || _unsupportedIterableToArray(r, e) || _nonIterableRest();
+  return _iterableToArrayLimit(r, e) || _unsupportedIterableToArray(r, e) || _nonIterableRest();
 }
 function _unsupportedIterableToArray(r, a) {
   if (r) {
@@ -8590,38 +8585,37 @@ AsyncGenerator.prototype["function" == typeof Symbol && Symbol.asyncIterator || 
   return this._invoke("return", e);
 };
 var entries = Object.entries;
+var objectKeys = Object.keys;
 var setPrototypeOf = Object.setPrototypeOf;
-var isFrozen = Object.isFrozen;
 var getPrototypeOf = Object.getPrototypeOf;
 var getOwnPropertyDescriptor = Object.getOwnPropertyDescriptor;
 var freeze = Object.freeze;
 var seal = Object.seal;
 var create = Object.create;
-var _ref = typeof Reflect !== "undefined" && Reflect;
-var apply = _ref.apply;
-var construct = _ref.construct;
-if (!freeze) freeze = function freeze2(x) {
-  return x;
-};
-if (!seal) seal = function seal2(x) {
-  return x;
-};
-if (!apply) apply = function apply2(func, thisArg) {
-  for (var _len = arguments.length, args = new Array(_len > 2 ? _len - 2 : 0), _key = 2; _key < _len; _key++) args[_key - 2] = arguments[_key];
-  return func.apply(thisArg, args);
-};
-if (!construct) construct = function construct2(Func) {
-  for (var _len2 = arguments.length, args = new Array(_len2 > 1 ? _len2 - 1 : 0), _key2 = 1; _key2 < _len2; _key2++) args[_key2 - 1] = arguments[_key2];
-  return new Func(...args);
+var apply = Reflect.apply;
+var construct = Reflect.construct;
+var NODE_TYPE = {
+  element: 1,
+  text: 3,
+  processingInstruction: 7,
+  comment: 8,
+  document: 9,
+  documentFragment: 11
 };
 var arrayForEach = unapply(Array.prototype.forEach);
-Array.prototype.indexOf;
 var arrayLastIndexOf = unapply(Array.prototype.lastIndexOf);
 var arrayPop = unapply(Array.prototype.pop);
 var arrayPush = unapply(Array.prototype.push);
-Array.prototype.slice;
+var arraySlice = unapply(Array.prototype.slice);
 var arraySplice = unapply(Array.prototype.splice);
 var arrayIsArray = Array.isArray;
+var setCreate = unconstruct(Set);
+var setAdd = unapply(Set.prototype.add);
+var setHas = unapply(Set.prototype.has);
+var setDelete = unapply(Set.prototype.delete);
+var mapCreate = unconstruct(Map);
+var mapGet = unapply(Map.prototype.get);
+var mapSet = unapply(Map.prototype.set);
 var stringToLowerCase = unapply(String.prototype.toLowerCase);
 var stringToString = unapply(String.prototype.toString);
 var stringMatch = unapply(String.prototype.match);
@@ -8634,56 +8628,58 @@ var bigintToString = typeof BigInt === "undefined" ? null : unapply(BigInt.proto
 var symbolToString = typeof Symbol === "undefined" ? null : unapply(Symbol.prototype.toString);
 var objectHasOwnProperty = unapply(Object.prototype.hasOwnProperty);
 var objectToString = unapply(Object.prototype.toString);
-var regExpTest = unapply(RegExp.prototype.test);
+var regExpTestRaw = RegExp.prototype.test;
+var regExpTest = function regExpTest2(regExp, value) {
+  if (regExp instanceof RegExp) regExp.lastIndex = 0;
+  return apply(regExpTestRaw, regExp, [value]);
+};
 var typeErrorCreate = unconstruct(TypeError);
 function unapply(func) {
   return function(thisArg) {
-    if (thisArg instanceof RegExp) thisArg.lastIndex = 0;
-    for (var _len3 = arguments.length, args = new Array(_len3 > 1 ? _len3 - 1 : 0), _key3 = 1; _key3 < _len3; _key3++) args[_key3 - 1] = arguments[_key3];
+    for (var _len = arguments.length, args = new Array(_len > 1 ? _len - 1 : 0), _key = 1; _key < _len; _key++) args[_key - 1] = arguments[_key];
     return apply(func, thisArg, args);
   };
 }
 function unconstruct(Func) {
   return function() {
-    for (var _len4 = arguments.length, args = new Array(_len4), _key4 = 0; _key4 < _len4; _key4++) args[_key4] = arguments[_key4];
+    for (var _len2 = arguments.length, args = new Array(_len2), _key2 = 0; _key2 < _len2; _key2++) args[_key2] = arguments[_key2];
     return construct(Func, args);
   };
 }
 function addToSet(set, array) {
   let transformCaseFunc = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : stringToLowerCase;
-  if (setPrototypeOf) setPrototypeOf(set, null);
+  setPrototypeOf(set, null);
   if (!arrayIsArray(array)) return set;
   let l = array.length;
   while (l--) {
-    let element = array[l];
-    if (typeof element === "string") {
-      const lcElement = transformCaseFunc(element);
-      if (lcElement !== element) {
-        if (!isFrozen(array)) array[l] = lcElement;
-        element = lcElement;
-      }
-    }
-    set[element] = true;
+    const element = array[l];
+    set[typeof element === "string" ? transformCaseFunc(element) : element] = true;
   }
   return set;
 }
 function cleanArray(array) {
-  for (let index = 0; index < array.length; index++) if (!objectHasOwnProperty(array, index)) array[index] = null;
-  return array;
+  const copy = [];
+  for (let index = 0; index < array.length; index++) copy[index] = objectHasOwnProperty(array, index) ? array[index] : null;
+  return copy;
 }
 function clone(object) {
   const newObject = create(null);
-  for (const _ref2 of entries(object)) {
-    var _ref3 = _slicedToArray(_ref2, 2);
-    const property = _ref3[0];
-    const value = _ref3[1];
-    if (objectHasOwnProperty(object, property)) {
-      if (arrayIsArray(value)) newObject[property] = cleanArray(value);
-      else if (value && typeof value === "object" && value.constructor === Object) newObject[property] = clone(value);
-      else newObject[property] = value;
-    }
+  for (const _ref of entries(object)) {
+    var _ref2 = _slicedToArray(_ref, 2);
+    const property = _ref2[0];
+    const value = _ref2[1];
+    if (arrayIsArray(value)) newObject[property] = cleanArray(value);
+    else if (value && typeof value === "object" && value.constructor === Object) newObject[property] = clone(value);
+    else newObject[property] = value;
   }
   return newObject;
+}
+function cloneSet(set) {
+  const newSet = create(null);
+  const keys = objectKeys(set);
+  let l = keys.length;
+  while (l--) newSet[keys[l]] = set[keys[l]];
+  return newSet;
 }
 function stringifyValue(value) {
   switch (typeof value) {
@@ -8728,7 +8724,16 @@ function lookupGetter(object, prop) {
   }
   return fallbackValue;
 }
+function lookupAccessor(object, prop) {
+  while (object !== null) {
+    const desc = getOwnPropertyDescriptor(object, prop);
+    if (desc) return desc.get ? unapply(desc.get) : null;
+    object = getPrototypeOf(object);
+  }
+  return null;
+}
 function isRegex(value) {
+  if (!value) return false;
   try {
     regExpTest(value, "");
     return true;
@@ -8871,8 +8876,6 @@ var svg$1 = freeze([
   "defs",
   "desc",
   "ellipse",
-  "enterkeyhint",
-  "exportparts",
   "filter",
   "font",
   "g",
@@ -8880,14 +8883,12 @@ var svg$1 = freeze([
   "glyphref",
   "hkern",
   "image",
-  "inputmode",
   "line",
   "lineargradient",
   "marker",
   "mask",
   "metadata",
   "mpath",
-  "part",
   "path",
   "pattern",
   "polygon",
@@ -9003,7 +9004,6 @@ var mathMlDisallowed = freeze([
   "semantics",
   "annotation",
   "annotation-xml",
-  "mprescripts",
   "none"
 ]);
 var text = freeze(["#text"]);
@@ -9387,6 +9387,10 @@ var xml = freeze([
 var MUSTACHE_EXPR = seal(/{{[\w\W]*|^[\w\W]*}}/g);
 var ERB_EXPR = seal(/<%[\w\W]*|^[\w\W]*%>/g);
 var TMPLIT_EXPR = seal(/\${[\w\W]*/g);
+var TMPL_MARKER = seal(/{{|}}|\${|<%|%>/);
+var TMPL_MARKER_TRAILING = seal(/[{}%$<]+$/g);
+var NON_WHITESPACE = seal(/[^\t\n\f\r ]/);
+var NUL = seal(/\u0000/g);
 var DATA_ATTR = seal(/^data-[\-\w.\u00B7-\uFFFF]+$/);
 var ARIA_ATTR = seal(/^aria-[\-\w]+$/);
 var IS_ALLOWED_URI = seal(/^(?:(?:(?:f|ht)tps?|mailto|tel|callto|sms|cid|xmpp|matrix):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i);
@@ -9396,23 +9400,207 @@ var DOCTYPE_NAME = seal(/^html$/i);
 var CUSTOM_ELEMENT = seal(/^[a-z][.\w]*(-[.\w]+)+$/i);
 var ELEMENT_MARKUP_PROBE = seal(/<[/\w!]/g);
 var COMMENT_MARKUP_PROBE = seal(/<[/\w]/g);
+var COMMENT_UNSAFE = seal(/<[/\w]|^-?>|--!?>|<!-$/g);
 var FALLBACK_TAG_CLOSE = seal(/<\/no(script|embed|frames)/i);
 var SELF_CLOSING_TAG = seal(/\/>/i);
-var NODE_TYPE = {
-  element: 1,
-  attribute: 2,
-  text: 3,
-  cdataSection: 4,
-  entityReference: 5,
-  entityNode: 6,
-  processingInstruction: 7,
-  comment: 8,
-  document: 9,
-  documentType: 10,
-  documentFragment: 11,
-  notation: 12
-};
-var LITERAL_TEXT_ELEMENT_NAMES = [
+var ATTR_VALUE_BREAKOUT = seal(/((--!?|])>)|<\/(style|script|title|xmp|textarea|noscript|iframe|noembed|noframes)/i);
+var LEADING_WHITESPACE = seal(/^[\r\n\t ]+/);
+function createInPlaceSanitizer(env) {
+  const getAttributes = env.getAttributes, getChildNodes = env.getChildNodes, getParentNode = env.getParentNode, getShadowRoot = env.getShadowRoot, removeChild = env.removeChild, MutationObserver2 = env.MutationObserver, readNodeType = env.readNodeType, readNodeName = env.readNodeName, isDocumentFragment = env.isDocumentFragment, stripAttributeNode = env.stripAttributeNode, isPatchLinkageAttribute = env.isPatchLinkageAttribute, transformCase = env.transformCase, isAllowedAttribute = env.isAllowedAttribute, isSafeForXml = env.isSafeForXml, getRemoved = env.getRemoved, createNodeIterator = env.createNodeIterator, sanitizeNode = env.sanitizeNode, runShadowNodeHooks = env.runShadowNodeHooks;
+  let visitedNodes = null;
+  let returnCounts = null;
+  const saveTracking = function saveTracking2() {
+    return {
+      visitedNodes,
+      returnCounts
+    };
+  };
+  const startTracking = function startTracking2() {
+    visitedNodes = setCreate();
+    returnCounts = mapCreate();
+  };
+  const restoreTracking = function restoreTracking2(saved) {
+    visitedNodes = saved.visitedNodes;
+    returnCounts = saved.returnCounts;
+  };
+  const walkTree = function walkTree2(root, visit) {
+    let intoShadow = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false;
+    const stack = [root];
+    while (stack.length > 0) {
+      const node = stack.pop();
+      if (visit(node) === false) continue;
+      if (intoShadow && readNodeType(node) === NODE_TYPE.element) {
+        const shadowRoot = getShadowRoot(node);
+        if (isDocumentFragment(shadowRoot)) stack.push(shadowRoot);
+      }
+      const childNodes = getChildNodes(node);
+      if (childNodes) for (let i = childNodes.length - 1; i >= 0; --i) stack.push(childNodes[i]);
+    }
+  };
+  const stripAttributes = function stripAttributes2(element, keepAllowed) {
+    const attributes = getAttributes(element);
+    if (!attributes) return;
+    for (let i = attributes.length - 1; i >= 0; --i) {
+      const attribute = attributes[i];
+      const name = attribute && attribute.name;
+      if (typeof name === "string" && !(keepAllowed && isAllowedAttribute(name))) stripAttributeNode(element, attribute, name);
+    }
+  };
+  const neutralizeSubtree = function neutralizeSubtree2(root) {
+    walkTree(root, (node) => {
+      if (readNodeType(node) === NODE_TYPE.element) stripAttributes(node, true);
+    });
+  };
+  const neutralizeRoot = function neutralizeRoot2(root) {
+    neutralizeSubtree(root);
+    const childNodes = getChildNodes(root);
+    if (childNodes) arrayForEach(arraySlice(childNodes), (child) => {
+      try {
+        removeChild(root, child);
+      } catch (_) {
+      }
+    });
+    if (readNodeType(root) === NODE_TYPE.element) stripAttributes(root, false);
+  };
+  const collectLiveNodes = function collectLiveNodes2(root) {
+    const nodes = [];
+    walkTree(root, (node) => {
+      nodes.push(node);
+    }, true);
+    return nodes;
+  };
+  const observeMirrorTargets = function observeMirrorTargets2(before) {
+    let observer = null;
+    if (!MutationObserver2) return observer;
+    arrayForEach(before, (node) => {
+      if (readNodeType(node) === NODE_TYPE.element && transformCase(readNodeName(node)) === "selectedcontent") {
+        observer = observer || new MutationObserver2(() => void 0);
+        observer.observe(node, { childList: true });
+      }
+    });
+    return observer;
+  };
+  const neutralizeMirrorCopies = function neutralizeMirrorCopies2(observer) {
+    arrayForEach(observer.takeRecords(), (record) => {
+      arrayForEach(record.addedNodes, neutralizeSubtree);
+      arrayForEach(record.removedNodes, neutralizeSubtree);
+    });
+    observer.disconnect();
+  };
+  const neutralizeEscapedElements = function neutralizeEscapedElements2(root, before) {
+    const reachable = setCreate();
+    arrayForEach(collectLiveNodes(root), (node) => {
+      if (readNodeType(node) === NODE_TYPE.element) setAdd(reachable, node);
+    });
+    arrayForEach(before, (node) => {
+      if (readNodeType(node) === NODE_TYPE.element && !setHas(reachable, node)) stripAttributes(node, true);
+    });
+  };
+  const neutralizeDiscarded = function neutralizeDiscarded2(root, before) {
+    let rootRemoved = false;
+    arrayForEach(getRemoved(), (entry) => {
+      if (entry.element) {
+        rootRemoved = rootRemoved || entry.element === root;
+        neutralizeSubtree(entry.element);
+      }
+    });
+    neutralizeEscapedElements(root, before);
+    return rootRemoved;
+  };
+  const failClosed = function failClosed2(root, before) {
+    neutralizeRoot(root);
+    neutralizeDiscarded(root, before);
+  };
+  const MAX_UNVISITED_ROUNDS = 8;
+  const TREE_KEPT_CHANGING = "the tree kept changing during in-place sanitization; refusing to return it";
+  const markVisited = function markVisited2(node) {
+    if (!visitedNodes) return;
+    setAdd(visitedNodes, node);
+    const returns = mapGet(returnCounts, node);
+    if (returns === void 0) return;
+    if (returns >= MAX_UNVISITED_ROUNDS) throw typeErrorCreate(TREE_KEPT_CHANGING);
+    mapSet(returnCounts, node, returns + 1);
+  };
+  const unmarkVisited = function unmarkVisited2(node) {
+    if (!visitedNodes) return;
+    setDelete(visitedNodes, node);
+    if (mapGet(returnCounts, node) === void 0) mapSet(returnCounts, node, 0);
+  };
+  const sanitizeUnvisitedIn = function sanitizeUnvisitedIn2(container, inShadow, root, original) {
+    const iterator = createNodeIterator(container);
+    let node;
+    while (node = iterator.nextNode()) {
+      if (!setHas(original, node) || setHas(visitedNodes, node)) continue;
+      if (inShadow) runShadowNodeHooks(node);
+      sanitizeNode(node, root);
+    }
+  };
+  return {
+    saveTracking,
+    startTracking,
+    restoreTracking,
+    markVisited,
+    unmarkVisited,
+    neutralizeSubtree,
+    neutralizePatchLinkage: function neutralizePatchLinkage(root) {
+      if (!isSafeForXml()) return;
+      walkTree(root, (node) => {
+        const nodeType = readNodeType(node);
+        if (nodeType === NODE_TYPE.processingInstruction || nodeType === NODE_TYPE.comment && regExpTest(COMMENT_MARKUP_PROBE, node.data)) {
+          const parentNode = node === root ? null : getParentNode(node);
+          if (parentNode) {
+            arrayPush(getRemoved(), { element: node });
+            removeChild(parentNode, node);
+          }
+          return false;
+        }
+        if (nodeType === NODE_TYPE.element) {
+          const element = node;
+          const lcTag = transformCase(readNodeName(node));
+          try {
+            if (element.hasAttribute && element.hasAttribute("patchsrc")) element.removeAttribute("patchsrc");
+            if (element.hasAttribute && element.hasAttribute("for") && isPatchLinkageAttribute("for", lcTag)) element.removeAttribute("for");
+          } catch (_) {
+          }
+        }
+        return true;
+      });
+    },
+    collectLiveNodes,
+    observeMirrorTargets,
+    neutralizeMirrorCopies,
+    sanitizeUnvisitedNodes: function sanitizeUnvisitedNodes(root, before) {
+      const visited = visitedNodes;
+      let original = null;
+      const getOriginal = () => {
+        if (!original) {
+          original = setCreate();
+          arrayForEach(before, (beforeNode) => {
+            setAdd(original, beforeNode);
+          });
+        }
+        return original;
+      };
+      for (let round = 0; ; round++) {
+        const live = collectLiveNodes(root);
+        const containers = [root];
+        let pending = false;
+        arrayForEach(live, (node) => {
+          if (readNodeType(node) === NODE_TYPE.documentFragment) arrayPush(containers, node);
+          else if (!pending && !setHas(visited, node)) pending = setHas(getOriginal(), node);
+        });
+        if (!pending) return;
+        if (round >= MAX_UNVISITED_ROUNDS) throw typeErrorCreate(TREE_KEPT_CHANGING);
+        arrayForEach(containers, (container, index) => {
+          sanitizeUnvisitedIn(container, index > 0, root, getOriginal());
+        });
+      }
+    },
+    neutralizeDiscarded,
+    failClosed
+  };
+}
+var LITERAL_TEXT_ELEMENTS = freeze(addToSet({}, [
   "style",
   "script",
   "xmp",
@@ -9421,15 +9609,28 @@ var LITERAL_TEXT_ELEMENT_NAMES = [
   "noframes",
   "plaintext",
   "noscript"
-];
-var LITERAL_TEXT_ELEMENTS = freeze(addToSet({}, LITERAL_TEXT_ELEMENT_NAMES));
-var LITERAL_TEXT_CLOSE = (function() {
-  const map = {};
-  arrayForEach(LITERAL_TEXT_ELEMENT_NAMES, (name) => {
-    map[name] = seal(new RegExp("</" + name + "(?=[\\t\\n\\f\\r />])", "i"));
-  });
-  return freeze(map);
-})();
+]));
+var ESCAPABLE_TEXT_ELEMENTS = freeze(addToSet({}, ["textarea", "title"]));
+var VOID_ELEMENTS = freeze(addToSet({}, [
+  "area",
+  "base",
+  "basefont",
+  "bgsound",
+  "br",
+  "col",
+  "embed",
+  "frame",
+  "hr",
+  "img",
+  "input",
+  "keygen",
+  "link",
+  "meta",
+  "param",
+  "source",
+  "track",
+  "wbr"
+]));
 var getGlobal = function getGlobal2() {
   return typeof window === "undefined" ? null : window;
 };
@@ -9467,16 +9668,16 @@ var _createHooksMap = function _createHooksMap2() {
   };
 };
 var _resolveSetOption = function _resolveSetOption2(cfg, key, fallback, options) {
-  return objectHasOwnProperty(cfg, key) && arrayIsArray(cfg[key]) ? addToSet(options.base ? clone(options.base) : {}, cfg[key], options.transform) : fallback;
+  return objectHasOwnProperty(cfg, key) && arrayIsArray(cfg[key]) ? addToSet(options.base ? cloneSet(options.base) : {}, cfg[key], options.transform) : fallback;
 };
-var _resolveObjectOption = function _resolveObjectOption2(cfg, key, makeFallback) {
+var _resolveObjectOption = function _resolveObjectOption2(cfg, key, fallback) {
   const value = objectHasOwnProperty(cfg, key) ? cfg[key] : void 0;
-  return value && typeof value === "object" ? clone(value) : makeFallback();
+  return value && typeof value === "object" ? clone(value) : fallback;
 };
 function createDOMPurify() {
   let window2 = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : getGlobal();
   const DOMPurify = (root) => createDOMPurify(root);
-  DOMPurify.version = "3.4.16";
+  DOMPurify.version = "3.5.2";
   DOMPurify.removed = [];
   if (!window2 || !window2.document || window2.document.nodeType !== NODE_TYPE.document || !window2.Element) {
     DOMPurify.isSupported = false;
@@ -9484,17 +9685,12 @@ function createDOMPurify() {
   }
   let document2 = window2.document;
   const originalDocument = document2;
-  const currentScript = originalDocument.currentScript;
-  window2.DocumentFragment;
-  const HTMLTemplateElement = window2.HTMLTemplateElement, Node2 = window2.Node, Element2 = window2.Element, NodeFilter2 = window2.NodeFilter;
-  window2.NamedNodeMap === void 0 && (window2.NamedNodeMap || window2.MozNamedAttrMap);
-  window2.HTMLFormElement;
-  const DOMParser = window2.DOMParser, trustedTypes = window2.trustedTypes;
+  const HTMLTemplateElement = window2.HTMLTemplateElement, Node2 = window2.Node, Element2 = window2.Element, NodeFilter2 = window2.NodeFilter, DOMParser = window2.DOMParser, MutationObserver2 = window2.MutationObserver, trustedTypes = window2.trustedTypes;
   const ElementPrototype = Element2.prototype;
-  const cloneNode = lookupGetter(ElementPrototype, "cloneNode");
-  const remove = lookupGetter(ElementPrototype, "remove");
+  const removeChild = lookupGetter(ElementPrototype, "removeChild");
   const removeAttributeNode = lookupGetter(ElementPrototype, "removeAttributeNode");
   const getNextSibling = lookupGetter(ElementPrototype, "nextSibling");
+  const closest = lookupGetter(ElementPrototype, "closest");
   const getChildNodes = lookupGetter(ElementPrototype, "childNodes");
   const getParentNode = lookupGetter(ElementPrototype, "parentNode");
   const getShadowRoot = lookupGetter(ElementPrototype, "shadowRoot");
@@ -9508,6 +9704,15 @@ function createDOMPurify() {
   const _readNodeName = function _readNodeName2(node) {
     return getNodeName ? getNodeName(node) : node.nodeName;
   };
+  const hostScript = originalDocument.currentScript;
+  const currentScript = hostScript && getNodeName && stringToLowerCase(getNodeName(hostScript)) === "script" ? hostScript : null;
+  const getNamespaceURI = lookupAccessor(ElementPrototype, "namespaceURI");
+  const _readNamespaceURI = function _readNamespaceURI2(element) {
+    return getNamespaceURI ? getNamespaceURI(element) : element.namespaceURI;
+  };
+  const _readAttributes = function _readAttributes2(node) {
+    return _readNodeType(node) === NODE_TYPE.element ? getAttributes(node) : null;
+  };
   if (typeof HTMLTemplateElement === "function") {
     const template = document2.createElement("template");
     if (template.content && template.content.ownerDocument) document2 = template.content.ownerDocument;
@@ -9520,23 +9725,23 @@ function createDOMPurify() {
   const _assertNotInTrustedTypesPolicy = function _assertNotInTrustedTypesPolicy2() {
     if (IN_TRUSTED_TYPES_POLICY > 0) throw typeErrorCreate('A configured TRUSTED_TYPES_POLICY callback (createHTML or createScriptURL) must not call DOMPurify.sanitize, as that causes infinite recursion. Do not pass a policy whose callbacks wrap DOMPurify as TRUSTED_TYPES_POLICY; see the "DOMPurify and Trusted Types" section of the README.');
   };
-  const _createTrustedHTML = function _createTrustedHTML2(html2) {
+  const _callTrustedTypesPolicy = function _callTrustedTypesPolicy2(method, value) {
     _assertNotInTrustedTypesPolicy();
     IN_TRUSTED_TYPES_POLICY++;
     try {
-      return trustedTypesPolicy.createHTML(html2);
+      return trustedTypesPolicy[method](value);
     } finally {
       IN_TRUSTED_TYPES_POLICY--;
     }
   };
+  const _createTrustedHTML = function _createTrustedHTML2(html2) {
+    return _callTrustedTypesPolicy("createHTML", html2);
+  };
   const _createTrustedScriptURL = function _createTrustedScriptURL2(scriptUrl) {
-    _assertNotInTrustedTypesPolicy();
-    IN_TRUSTED_TYPES_POLICY++;
-    try {
-      return trustedTypesPolicy.createScriptURL(scriptUrl);
-    } finally {
-      IN_TRUSTED_TYPES_POLICY--;
-    }
+    return _callTrustedTypesPolicy("createScriptURL", scriptUrl);
+  };
+  const _signOutput = function _signOutput2(html2) {
+    return trustedTypesPolicy && RETURN_TRUSTED_TYPE ? _createTrustedHTML(html2) : html2;
   };
   const _getDefaultTrustedTypesPolicy = function _getDefaultTrustedTypesPolicy2() {
     if (!defaultTrustedTypesPolicyResolved) {
@@ -9548,7 +9753,7 @@ function createDOMPurify() {
   const _document = document2, implementation = _document.implementation, createNodeIterator = _document.createNodeIterator, createDocumentFragment = _document.createDocumentFragment, getElementsByTagName = _document.getElementsByTagName;
   const importNode = originalDocument.importNode;
   let hooks = _createHooksMap();
-  DOMPurify.isSupported = typeof entries === "function" && typeof getParentNode === "function" && implementation && implementation.createHTMLDocument !== void 0;
+  DOMPurify.isSupported = Boolean(implementation) && typeof implementation.createDocument === "function";
   const MUSTACHE_EXPR$1 = MUSTACHE_EXPR, ERB_EXPR$1 = ERB_EXPR, TMPLIT_EXPR$1 = TMPLIT_EXPR, DATA_ATTR$1 = DATA_ATTR, ARIA_ATTR$1 = ARIA_ATTR, IS_SCRIPT_OR_DATA$1 = IS_SCRIPT_OR_DATA, ATTR_WHITESPACE$1 = ATTR_WHITESPACE, CUSTOM_ELEMENT$1 = CUSTOM_ELEMENT;
   let IS_ALLOWED_URI$1 = IS_ALLOWED_URI;
   let ALLOWED_TAGS = null;
@@ -9566,42 +9771,11 @@ function createDOMPurify() {
     ...mathMl,
     ...xml
   ]);
-  let CUSTOM_ELEMENT_HANDLING = Object.seal(create(null, {
-    tagNameCheck: {
-      writable: true,
-      configurable: false,
-      enumerable: true,
-      value: null
-    },
-    attributeNameCheck: {
-      writable: true,
-      configurable: false,
-      enumerable: true,
-      value: null
-    },
-    allowCustomizedBuiltInElements: {
-      writable: true,
-      configurable: false,
-      enumerable: true,
-      value: false
-    }
-  }));
+  let CUSTOM_ELEMENT_HANDLING = null;
   let FORBID_TAGS = null;
   let FORBID_ATTR = null;
-  const EXTRA_ELEMENT_HANDLING = Object.seal(create(null, {
-    tagCheck: {
-      writable: true,
-      configurable: false,
-      enumerable: true,
-      value: null
-    },
-    attributeCheck: {
-      writable: true,
-      configurable: false,
-      enumerable: true,
-      value: null
-    }
-  }));
+  let extraTagCheck = null;
+  let extraAttrCheck = null;
   let ALLOW_ARIA_ATTR = true;
   let ALLOW_DATA_ATTR = true;
   let ALLOW_UNKNOWN_PROTOCOLS = false;
@@ -9621,7 +9795,8 @@ function createDOMPurify() {
   const SANITIZE_NAMED_PROPS_PREFIX = "user-content-";
   let KEEP_CONTENT = true;
   let IN_PLACE = false;
-  let USE_PROFILES = {};
+  let SANITIZED_SHADOW_ROOTS = null;
+  let USE_PROFILES = false;
   let FORBID_CONTENTS = null;
   const DEFAULT_FORBID_CONTENTS = addToSet({}, [
     "annotation-xml",
@@ -9681,23 +9856,23 @@ function createDOMPurify() {
   const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
   const HTML_NAMESPACE = "http://www.w3.org/1999/xhtml";
   let NAMESPACE = HTML_NAMESPACE;
-  let IS_EMPTY_INPUT = false;
   let ALLOWED_NAMESPACES = null;
   const DEFAULT_ALLOWED_NAMESPACES = addToSet({}, [
     MATHML_NAMESPACE,
     SVG_NAMESPACE,
     HTML_NAMESPACE
   ], stringToString);
-  const DEFAULT_MATHML_TEXT_INTEGRATION_POINTS = freeze([
+  const DEFAULT_MATHML_TEXT_INTEGRATION_POINTS = freeze(addToSet({}, [
     "mi",
     "mo",
     "mn",
     "ms",
     "mtext"
-  ]);
-  let MATHML_TEXT_INTEGRATION_POINTS = addToSet({}, DEFAULT_MATHML_TEXT_INTEGRATION_POINTS);
-  const DEFAULT_HTML_INTEGRATION_POINTS = freeze(["annotation-xml"]);
-  let HTML_INTEGRATION_POINTS = addToSet({}, DEFAULT_HTML_INTEGRATION_POINTS);
+  ]));
+  let MATHML_TEXT_INTEGRATION_POINTS = null;
+  const DEFAULT_HTML_INTEGRATION_POINTS = freeze(addToSet({}, ["annotation-xml"]));
+  let HTML_INTEGRATION_POINTS = null;
+  const DEFAULT_CUSTOM_ELEMENT_HANDLING = freeze(create(null));
   const COMMON_SVG_AND_HTML_ELEMENTS = addToSet({}, [
     "title",
     "style",
@@ -9710,13 +9885,13 @@ function createDOMPurify() {
   const DEFAULT_PARSER_MEDIA_TYPE = "text/html";
   let transformCaseFunc = null;
   let CONFIG = null;
+  let ACTIVE_CONFIG = null;
   const formElement = document2.createElement("form");
   const isRegexOrFunction = function isRegexOrFunction2(testValue) {
     return testValue instanceof RegExp || testValue instanceof Function;
   };
   const _parseConfig = function _parseConfig2() {
     let cfg = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : {};
-    if (CONFIG && CONFIG === cfg) return;
     if (!cfg || typeof cfg !== "object") cfg = {};
     cfg = clone(cfg);
     PARSER_MEDIA_TYPE = SUPPORTED_PARSER_MEDIA_TYPES.indexOf(cfg.PARSER_MEDIA_TYPE) === -1 ? DEFAULT_PARSER_MEDIA_TYPE : cfg.PARSER_MEDIA_TYPE;
@@ -9733,8 +9908,8 @@ function createDOMPurify() {
       base: DEFAULT_DATA_URI_TAGS
     });
     FORBID_CONTENTS = _resolveSetOption(cfg, "FORBID_CONTENTS", DEFAULT_FORBID_CONTENTS, { transform: transformCaseFunc });
-    FORBID_TAGS = _resolveSetOption(cfg, "FORBID_TAGS", clone({}), { transform: transformCaseFunc });
-    FORBID_ATTR = _resolveSetOption(cfg, "FORBID_ATTR", clone({}), { transform: transformCaseFunc });
+    FORBID_TAGS = _resolveSetOption(cfg, "FORBID_TAGS", create(null), { transform: transformCaseFunc });
+    FORBID_ATTR = _resolveSetOption(cfg, "FORBID_ATTR", create(null), { transform: transformCaseFunc });
     USE_PROFILES = objectHasOwnProperty(cfg, "USE_PROFILES") ? cfg.USE_PROFILES && typeof cfg.USE_PROFILES === "object" ? clone(cfg.USE_PROFILES) : cfg.USE_PROFILES : false;
     ALLOW_ARIA_ATTR = cfg.ALLOW_ARIA_ATTR !== false;
     ALLOW_DATA_ATTR = cfg.ALLOW_DATA_ATTR !== false;
@@ -9753,9 +9928,9 @@ function createDOMPurify() {
     IN_PLACE = cfg.IN_PLACE || false;
     IS_ALLOWED_URI$1 = isRegex(cfg.ALLOWED_URI_REGEXP) ? cfg.ALLOWED_URI_REGEXP : IS_ALLOWED_URI;
     NAMESPACE = typeof cfg.NAMESPACE === "string" ? cfg.NAMESPACE : HTML_NAMESPACE;
-    MATHML_TEXT_INTEGRATION_POINTS = _resolveObjectOption(cfg, "MATHML_TEXT_INTEGRATION_POINTS", () => addToSet({}, DEFAULT_MATHML_TEXT_INTEGRATION_POINTS));
-    HTML_INTEGRATION_POINTS = _resolveObjectOption(cfg, "HTML_INTEGRATION_POINTS", () => addToSet({}, DEFAULT_HTML_INTEGRATION_POINTS));
-    const customElementHandling = _resolveObjectOption(cfg, "CUSTOM_ELEMENT_HANDLING", () => create(null));
+    MATHML_TEXT_INTEGRATION_POINTS = _resolveObjectOption(cfg, "MATHML_TEXT_INTEGRATION_POINTS", DEFAULT_MATHML_TEXT_INTEGRATION_POINTS);
+    HTML_INTEGRATION_POINTS = _resolveObjectOption(cfg, "HTML_INTEGRATION_POINTS", DEFAULT_HTML_INTEGRATION_POINTS);
+    const customElementHandling = _resolveObjectOption(cfg, "CUSTOM_ELEMENT_HANDLING", DEFAULT_CUSTOM_ELEMENT_HANDLING);
     CUSTOM_ELEMENT_HANDLING = create(null);
     if (objectHasOwnProperty(customElementHandling, "tagNameCheck") && isRegexOrFunction(customElementHandling.tagNameCheck)) CUSTOM_ELEMENT_HANDLING.tagNameCheck = customElementHandling.tagNameCheck;
     if (objectHasOwnProperty(customElementHandling, "attributeNameCheck") && isRegexOrFunction(customElementHandling.attributeNameCheck)) CUSTOM_ELEMENT_HANDLING.attributeNameCheck = customElementHandling.attributeNameCheck;
@@ -9764,6 +9939,7 @@ function createDOMPurify() {
     if (SAFE_FOR_TEMPLATES) ALLOW_DATA_ATTR = false;
     if (RETURN_DOM_FRAGMENT) RETURN_DOM = true;
     if (USE_PROFILES) {
+      if ((objectHasOwnProperty(cfg, "ALLOWED_TAGS") || objectHasOwnProperty(cfg, "ALLOWED_ATTR")) && typeof console !== "undefined" && typeof console.warn === "function") console.warn("DOMPurify: USE_PROFILES overrides ALLOWED_TAGS and ALLOWED_ATTR. Do not use these options together.");
       ALLOWED_TAGS = addToSet({}, text);
       ALLOWED_ATTR = create(null);
       if (USE_PROFILES.html === true) {
@@ -9786,24 +9962,24 @@ function createDOMPurify() {
         addToSet(ALLOWED_ATTR, xml);
       }
     }
-    EXTRA_ELEMENT_HANDLING.tagCheck = null;
-    EXTRA_ELEMENT_HANDLING.attributeCheck = null;
+    extraTagCheck = null;
+    extraAttrCheck = null;
     if (objectHasOwnProperty(cfg, "ADD_TAGS")) {
-      if (typeof cfg.ADD_TAGS === "function") EXTRA_ELEMENT_HANDLING.tagCheck = cfg.ADD_TAGS;
+      if (typeof cfg.ADD_TAGS === "function") extraTagCheck = cfg.ADD_TAGS;
       else if (arrayIsArray(cfg.ADD_TAGS)) {
-        if (ALLOWED_TAGS === DEFAULT_ALLOWED_TAGS) ALLOWED_TAGS = clone(ALLOWED_TAGS);
+        if (ALLOWED_TAGS === DEFAULT_ALLOWED_TAGS) ALLOWED_TAGS = cloneSet(ALLOWED_TAGS);
         addToSet(ALLOWED_TAGS, cfg.ADD_TAGS, transformCaseFunc);
       }
     }
     if (objectHasOwnProperty(cfg, "ADD_ATTR")) {
-      if (typeof cfg.ADD_ATTR === "function") EXTRA_ELEMENT_HANDLING.attributeCheck = cfg.ADD_ATTR;
+      if (typeof cfg.ADD_ATTR === "function") extraAttrCheck = cfg.ADD_ATTR;
       else if (arrayIsArray(cfg.ADD_ATTR)) {
-        if (ALLOWED_ATTR === DEFAULT_ALLOWED_ATTR) ALLOWED_ATTR = clone(ALLOWED_ATTR);
+        if (ALLOWED_ATTR === DEFAULT_ALLOWED_ATTR) ALLOWED_ATTR = cloneSet(ALLOWED_ATTR);
         addToSet(ALLOWED_ATTR, cfg.ADD_ATTR, transformCaseFunc);
       }
     }
     if (objectHasOwnProperty(cfg, "ADD_FORBID_CONTENTS") && arrayIsArray(cfg.ADD_FORBID_CONTENTS)) {
-      if (FORBID_CONTENTS === DEFAULT_FORBID_CONTENTS) FORBID_CONTENTS = clone(FORBID_CONTENTS);
+      if (FORBID_CONTENTS === DEFAULT_FORBID_CONTENTS) FORBID_CONTENTS = cloneSet(FORBID_CONTENTS);
       addToSet(FORBID_CONTENTS, cfg.ADD_FORBID_CONTENTS, transformCaseFunc);
     }
     if (KEEP_CONTENT) ALLOWED_TAGS["#text"] = true;
@@ -9813,7 +9989,7 @@ function createDOMPurify() {
       "body"
     ]);
     if (ALLOWED_TAGS.table) {
-      addToSet(ALLOWED_TAGS, ["tbody"]);
+      ALLOWED_TAGS.tbody = true;
       delete FORBID_TAGS.tbody;
     }
     if (cfg.TRUSTED_TYPES_POLICY) {
@@ -9834,8 +10010,7 @@ function createDOMPurify() {
       if (trustedTypesPolicy === void 0) trustedTypesPolicy = _getDefaultTrustedTypesPolicy();
       if (trustedTypesPolicy && typeof emptyHTML === "string") emptyHTML = _createTrustedHTML("");
     }
-    if (freeze) freeze(cfg);
-    CONFIG = cfg;
+    CONFIG = freeze(cfg);
   };
   const ALL_SVG_TAGS = addToSet({}, [
     ...svg$1,
@@ -9843,44 +10018,43 @@ function createDOMPurify() {
     ...svgDisallowed
   ]);
   const ALL_MATHML_TAGS = addToSet({}, [...mathMl$1, ...mathMlDisallowed]);
-  const _checkSvgNamespace = function _checkSvgNamespace2(tagName, parent, parentTagName) {
-    if (parent.namespaceURI === HTML_NAMESPACE) return tagName === "svg";
-    if (parent.namespaceURI === MATHML_NAMESPACE) return tagName === "svg" && (parentTagName === "annotation-xml" || MATHML_TEXT_INTEGRATION_POINTS[parentTagName]);
+  const _checkSvgNamespace = function _checkSvgNamespace2(tagName, parentNamespace, parentTagName) {
+    if (parentNamespace === HTML_NAMESPACE) return tagName === "svg";
+    if (parentNamespace === MATHML_NAMESPACE) return tagName === "svg" && (parentTagName === "annotation-xml" || MATHML_TEXT_INTEGRATION_POINTS[parentTagName]);
     return Boolean(ALL_SVG_TAGS[tagName]);
   };
-  const _checkMathMlNamespace = function _checkMathMlNamespace2(tagName, parent, parentTagName) {
-    if (parent.namespaceURI === HTML_NAMESPACE) return tagName === "math";
-    if (parent.namespaceURI === SVG_NAMESPACE) return tagName === "math" && HTML_INTEGRATION_POINTS[parentTagName];
+  const _checkMathMlNamespace = function _checkMathMlNamespace2(tagName, parentNamespace, parentTagName) {
+    if (parentNamespace === HTML_NAMESPACE) return tagName === "math";
+    if (parentNamespace === SVG_NAMESPACE) return tagName === "math" && HTML_INTEGRATION_POINTS[parentTagName];
     return Boolean(ALL_MATHML_TAGS[tagName]);
   };
-  const _checkHtmlNamespace = function _checkHtmlNamespace2(tagName, parent, parentTagName) {
-    if (parent.namespaceURI === SVG_NAMESPACE && !HTML_INTEGRATION_POINTS[parentTagName]) return false;
-    if (parent.namespaceURI === MATHML_NAMESPACE && !MATHML_TEXT_INTEGRATION_POINTS[parentTagName]) return false;
+  const _checkHtmlNamespace = function _checkHtmlNamespace2(tagName, parentNamespace, parentTagName) {
+    if (parentNamespace === SVG_NAMESPACE && !HTML_INTEGRATION_POINTS[parentTagName]) return false;
+    if (parentNamespace === MATHML_NAMESPACE && !MATHML_TEXT_INTEGRATION_POINTS[parentTagName]) return false;
     return !ALL_MATHML_TAGS[tagName] && (COMMON_SVG_AND_HTML_ELEMENTS[tagName] || !ALL_SVG_TAGS[tagName]);
   };
   const _checkValidNamespace = function _checkValidNamespace2(element) {
-    let parent = getParentNode(element);
-    if (!parent || !parent.tagName) parent = {
-      namespaceURI: NAMESPACE,
-      tagName: "template"
-    };
-    const tagName = stringToLowerCase(element.tagName);
-    const parentTagName = stringToLowerCase(parent.tagName);
-    if (!ALLOWED_NAMESPACES[element.namespaceURI]) return false;
-    if (element.namespaceURI === SVG_NAMESPACE) return _checkSvgNamespace(tagName, parent, parentTagName);
-    if (element.namespaceURI === MATHML_NAMESPACE) return _checkMathMlNamespace(tagName, parent, parentTagName);
-    if (element.namespaceURI === HTML_NAMESPACE) return _checkHtmlNamespace(tagName, parent, parentTagName);
-    if (PARSER_MEDIA_TYPE === "application/xhtml+xml" && ALLOWED_NAMESPACES[element.namespaceURI]) return true;
-    return false;
+    const elementNamespace = _readNamespaceURI(element);
+    const tagName = stringToLowerCase(_readNodeName(element));
+    const parentNode = getParentNode(element);
+    let parentNamespace = NAMESPACE;
+    let parentTagName = "template";
+    if (parentNode && _readNodeType(parentNode) === NODE_TYPE.element) {
+      parentNamespace = _readNamespaceURI(parentNode);
+      parentTagName = stringToLowerCase(_readNodeName(parentNode));
+    }
+    if (!ALLOWED_NAMESPACES[elementNamespace]) return false;
+    if (elementNamespace === SVG_NAMESPACE) return _checkSvgNamespace(tagName, parentNamespace, parentTagName);
+    if (elementNamespace === MATHML_NAMESPACE) return _checkMathMlNamespace(tagName, parentNamespace, parentTagName);
+    if (elementNamespace === HTML_NAMESPACE) return _checkHtmlNamespace(tagName, parentNamespace, parentTagName);
+    return PARSER_MEDIA_TYPE === "application/xhtml+xml";
   };
   const _forceRemove = function _forceRemove2(node) {
     arrayPush(DOMPurify.removed, { element: node });
-    try {
-      getParentNode(node).removeChild(node);
-    } catch (_) {
-      remove(node);
-      if (!getParentNode(node)) throw typeErrorCreate("a node selected for removal could not be detached from its tree and cannot be safely returned; refusing to sanitize in place");
-    }
+    inPlaceTree.unmarkVisited(node);
+    const parentNode = node ? getParentNode(node) : null;
+    if (!parentNode) throw typeErrorCreate("a node selected for removal could not be detached from its tree and cannot be safely returned; refusing to sanitize in place");
+    removeChild(parentNode, node);
   };
   const _stripAttributeNode = function _stripAttributeNode2(element, attribute, name) {
     try {
@@ -9890,28 +10064,6 @@ function createDOMPurify() {
         element.removeAttribute(name);
       } catch (_2) {
       }
-    }
-  };
-  const _neutralizeRoot = function _neutralizeRoot2(root) {
-    _neutralizeSubtree(root);
-    const childNodes = getChildNodes(root);
-    if (childNodes) {
-      const snapshot = [];
-      arrayForEach(childNodes, (child) => {
-        arrayPush(snapshot, child);
-      });
-      arrayForEach(snapshot, (child) => {
-        try {
-          remove(child);
-        } catch (_) {
-        }
-      });
-    }
-    const attributes = getAttributes(root);
-    if (attributes) for (let i = attributes.length - 1; i >= 0; --i) {
-      const attribute = attributes[i];
-      const name = attribute && attribute.name;
-      if (typeof name === "string") _stripAttributeNode(root, attribute, name);
     }
   };
   const _removeAttribute = function _removeAttribute2(name, element, attr) {
@@ -9924,14 +10076,10 @@ function createDOMPurify() {
       attribute: attr || null,
       from: element
     });
-    try {
-      if (attr) removeAttributeNode(element, attr);
-      else element.removeAttribute(name);
+    if (attr) _stripAttributeNode(element, attr, name);
+    else try {
+      element.removeAttribute(name);
     } catch (_) {
-      try {
-        element.removeAttribute(name);
-      } catch (_2) {
-      }
     }
     if (name === "is") {
       if (RETURN_DOM || RETURN_DOM_FRAGMENT) try {
@@ -9944,62 +10092,45 @@ function createDOMPurify() {
       }
     }
   };
-  const _stripDisallowedAttributes = function _stripDisallowedAttributes2(element) {
-    const attributes = getAttributes(element);
-    if (!attributes) return;
-    for (let i = attributes.length - 1; i >= 0; --i) {
-      const attribute = attributes[i];
-      const name = attribute && attribute.name;
-      if (typeof name !== "string" || ALLOWED_ATTR[transformCaseFunc(name)]) continue;
-      _stripAttributeNode(element, attribute, name);
-    }
-  };
-  const _neutralizeSubtree = function _neutralizeSubtree2(root) {
-    const stack = [root];
-    while (stack.length > 0) {
-      const node = stack.pop();
-      if (_readNodeType(node) === NODE_TYPE.element) _stripDisallowedAttributes(node);
-      const childNodes = getChildNodes(node);
-      if (childNodes) for (let i = childNodes.length - 1; i >= 0; --i) stack.push(childNodes[i]);
-    }
-  };
   const _isPatchLinkageAttribute = function _isPatchLinkageAttribute2(lcName, lcTag) {
     if (!SAFE_FOR_XML) return false;
     if (lcName === "patchsrc") return true;
     return lcName === "for" && lcTag !== "label" && lcTag !== "output";
   };
-  const _neutralizePatchLinkage = function _neutralizePatchLinkage2(root) {
-    if (!SAFE_FOR_XML) return;
-    const stack = [root];
-    while (stack.length > 0) {
-      const node = stack.pop();
-      const nodeType = _readNodeType(node);
-      if (nodeType === NODE_TYPE.processingInstruction || nodeType === NODE_TYPE.comment && regExpTest(COMMENT_MARKUP_PROBE, node.data)) {
-        try {
-          remove(node);
-        } catch (_) {
-        }
-        continue;
-      }
-      if (nodeType === NODE_TYPE.element) {
-        const element = node;
-        const lcTag = transformCaseFunc(_readNodeName(node));
-        try {
-          if (element.hasAttribute && element.hasAttribute("patchsrc")) element.removeAttribute("patchsrc");
-          if (element.hasAttribute && element.hasAttribute("for") && _isPatchLinkageAttribute("for", lcTag)) element.removeAttribute("for");
-        } catch (_) {
-        }
-      }
-      const childNodes = getChildNodes(node);
-      if (childNodes) for (let i = childNodes.length - 1; i >= 0; --i) stack.push(childNodes[i]);
+  const inPlaceTree = createInPlaceSanitizer({
+    getAttributes,
+    getChildNodes,
+    getParentNode,
+    getShadowRoot,
+    removeChild,
+    MutationObserver: MutationObserver2,
+    readNodeType: _readNodeType,
+    readNodeName: _readNodeName,
+    isDocumentFragment: (value) => _isDocumentFragment(value),
+    stripAttributeNode: _stripAttributeNode,
+    isPatchLinkageAttribute: _isPatchLinkageAttribute,
+    transformCase: (name) => transformCaseFunc(name),
+    isAllowedAttribute: (name) => Boolean(ALLOWED_ATTR[transformCaseFunc(name)]),
+    isSafeForXml: () => SAFE_FOR_XML,
+    getRemoved: () => DOMPurify.removed,
+    createNodeIterator: (root) => _createNodeIterator(root),
+    sanitizeNode(node, root) {
+      _sanitizeNode(node, root);
+    },
+    runShadowNodeHooks(node) {
+      _executeHooks(hooks.uponSanitizeShadowNode, node, null);
     }
+  });
+  const _removeForceBodyMarker = function _removeForceBodyMarker2(body) {
+    const marker2 = getChildNodes(body)[0];
+    if (marker2 && stringToLowerCase(_readNodeName(marker2)) === "remove") _forceRemove(marker2);
   };
   const _initDocument = function _initDocument2(dirty) {
     let doc = null;
     let leadingWhitespace = null;
     if (FORCE_BODY) dirty = "<remove></remove>" + dirty;
     else {
-      const matches = stringMatch(dirty, /^[\r\n\t ]+/);
+      const matches = stringMatch(dirty, LEADING_WHITESPACE);
       leadingWhitespace = matches && matches[0];
     }
     if (PARSER_MEDIA_TYPE === "application/xhtml+xml" && NAMESPACE === HTML_NAMESPACE) dirty = '<html xmlns="http://www.w3.org/1999/xhtml"><head></head><body>' + dirty + "</body></html>";
@@ -10011,18 +10142,20 @@ function createDOMPurify() {
     if (!doc || !doc.documentElement) {
       doc = implementation.createDocument(NAMESPACE, "template", null);
       try {
-        doc.documentElement.innerHTML = IS_EMPTY_INPUT ? emptyHTML : dirtyPayload;
+        doc.documentElement.innerHTML = dirtyPayload;
       } catch (_) {
       }
     }
     const body = doc.body || doc.documentElement;
+    if (FORCE_BODY) _removeForceBodyMarker(body);
     if (dirty && leadingWhitespace) body.insertBefore(document2.createTextNode(leadingWhitespace), body.childNodes[0] || null);
     if (NAMESPACE === HTML_NAMESPACE) return getElementsByTagName.call(doc, WHOLE_DOCUMENT ? "html" : "body")[0];
     return WHOLE_DOCUMENT ? doc.documentElement : body;
   };
   const _createNodeIterator = function _createNodeIterator2(root) {
+    let characterDataOnly = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : false;
     const doc = getOwnerDocument ? getOwnerDocument(root) : root.ownerDocument;
-    return createNodeIterator.call(doc || root, root, NodeFilter2.SHOW_ELEMENT | NodeFilter2.SHOW_COMMENT | NodeFilter2.SHOW_TEXT | NodeFilter2.SHOW_PROCESSING_INSTRUCTION | NodeFilter2.SHOW_CDATA_SECTION, null);
+    return createNodeIterator.call(doc || root, root, (characterDataOnly ? 0 : NodeFilter2.SHOW_ELEMENT) | NodeFilter2.SHOW_COMMENT | NodeFilter2.SHOW_TEXT | NodeFilter2.SHOW_PROCESSING_INSTRUCTION | NodeFilter2.SHOW_CDATA_SECTION, null);
   };
   const _stripTemplateExpressions = function _stripTemplateExpressions2(value) {
     value = stringReplace(value, MUSTACHE_EXPR$1, " ");
@@ -10032,17 +10165,104 @@ function createDOMPurify() {
   };
   const _scrubTemplateExpressions2 = function _scrubTemplateExpressions(node) {
     var _node$querySelectorAl;
-    node.normalize();
-    const doc = getOwnerDocument ? getOwnerDocument(node) : node.ownerDocument;
-    const walker = createNodeIterator.call(doc || node, node, NodeFilter2.SHOW_TEXT | NodeFilter2.SHOW_COMMENT | NodeFilter2.SHOW_CDATA_SECTION | NodeFilter2.SHOW_PROCESSING_INSTRUCTION, null);
-    let currentNode = walker.nextNode();
-    while (currentNode) {
-      currentNode.data = _stripTemplateExpressions(currentNode.data);
-      currentNode = walker.nextNode();
-    }
+    _scrubOwnCharacterData(node);
     const templates2 = (_node$querySelectorAl = node.querySelectorAll) === null || _node$querySelectorAl === void 0 ? void 0 : _node$querySelectorAl.call(node, "template");
     if (templates2) arrayForEach(templates2, (tmpl) => {
       if (_isDocumentFragment(tmpl.content)) _scrubTemplateExpressions2(tmpl.content);
+    });
+  };
+  const TABLE_STRUCTURE = "table,tbody,thead,tfoot,tr,colgroup";
+  const TABLE_REORDERING_PARTS = "caption caption,caption col,caption colgroup,caption tbody,caption td,caption tfoot,caption th,caption thead,caption tr,td caption,td col,td colgroup,td tbody,td td,td tfoot,td th,td thead,td tr,th caption,th col,th colgroup,th tbody,th td,th tfoot,th th,th thead,th tr";
+  const TABLE_CONTENT = addToSet({}, [
+    "caption",
+    "colgroup",
+    "col",
+    "thead",
+    "tbody",
+    "tfoot",
+    "tr",
+    "td",
+    "th",
+    "style",
+    "script",
+    "template"
+  ]);
+  const _fosterTableContent = function _fosterTableContent2(root) {
+    var _root$querySelectorAl;
+    if (PARSER_MEDIA_TYPE === "application/xhtml+xml") return;
+    const structures = (_root$querySelectorAl = root.querySelectorAll) === null || _root$querySelectorAl === void 0 ? void 0 : _root$querySelectorAl.call(root, TABLE_STRUCTURE);
+    if (!structures || structures.length === 0) return;
+    arrayForEach(structures, (structure) => {
+      arrayForEach(arraySlice(getChildNodes(structure)), (child) => {
+        const nodeType = _readNodeType(child);
+        if (!(nodeType === NODE_TYPE.text ? regExpTest(NON_WHITESPACE, child.data) : nodeType === NODE_TYPE.element && !TABLE_CONTENT[stringToLowerCase(_readNodeName(child))])) return;
+        let table = structure;
+        while (table && stringToLowerCase(_readNodeName(table)) !== "table") table = table === root ? null : getParentNode(table);
+        const tableParent = table && table !== root ? getParentNode(table) : null;
+        if (tableParent) try {
+          tableParent.insertBefore(child, table);
+        } catch (_) {
+        }
+      });
+    });
+  };
+  const _tablePartReorders = function _tablePartReorders2(root) {
+    var _root$querySelectorAl2;
+    if (PARSER_MEDIA_TYPE === "application/xhtml+xml") return false;
+    const parts = (_root$querySelectorAl2 = root.querySelectorAll) === null || _root$querySelectorAl2 === void 0 ? void 0 : _root$querySelectorAl2.call(root, TABLE_REORDERING_PARTS);
+    if (!parts || parts.length === 0) return false;
+    let reorders = false;
+    arrayForEach(parts, (part) => {
+      if (reorders) return;
+      const parent = getParentNode(part);
+      const nearest = parent && _readNodeType(parent) === NODE_TYPE.element ? closest(parent, "table,caption,td,th") : null;
+      if (nearest && stringToLowerCase(_readNodeName(nearest)) !== "table") reorders = true;
+    });
+    return reorders;
+  };
+  const MARKER_TAIL_CHARS = "{}%$<";
+  const MARKER_HEAD_CHARS = "{}%>";
+  const _mayFormMarker = function _mayFormMarker2(trailing, leading) {
+    return stringIndexOf(trailing, "{") !== -1 && stringIndexOf(leading, "{") !== -1 || stringIndexOf(trailing, "}") !== -1 && stringIndexOf(leading, "}") !== -1 || stringIndexOf(trailing, "$") !== -1 && stringIndexOf(leading, "{") !== -1 || stringIndexOf(trailing, "<") !== -1 && stringIndexOf(leading, "%") !== -1 || stringIndexOf(trailing, "%") !== -1 && stringIndexOf(leading, ">") !== -1;
+  };
+  const _scrubOwnCharacterData = function _scrubOwnCharacterData2(node) {
+    _fosterTableContent(node);
+    node.normalize();
+    const walker = _createNodeIterator(node, true);
+    let previousText = null;
+    const trailingHalfNodes = [];
+    let trailingChars = "";
+    let leadingChars = "";
+    let currentNode = walker.nextNode();
+    while (currentNode) {
+      let data = currentNode.data;
+      if (regExpTest(NUL, data)) {
+        data = stringReplace(data, NUL, "");
+        currentNode.data = data;
+      }
+      if (regExpTest(TMPL_MARKER, data)) {
+        data = _stripTemplateExpressions(data);
+        currentNode.data = data;
+      }
+      if (data && _readNodeType(currentNode) === NODE_TYPE.text) {
+        const first = data[0];
+        const last = data.slice(-1);
+        if (stringIndexOf(MARKER_TAIL_CHARS, last) !== -1) {
+          trailingChars += last;
+          arrayPush(trailingHalfNodes, currentNode);
+        }
+        if (stringIndexOf(MARKER_HEAD_CHARS, first) !== -1) leadingChars += first;
+        if (previousText) {
+          const tail = previousText.data;
+          const boundary = tail[tail.length - 1] + data[0];
+          if (regExpTest(TMPL_MARKER, boundary)) previousText.data = _stripTemplateExpressions(tail + data[0]);
+        }
+        previousText = currentNode;
+      }
+      currentNode = walker.nextNode();
+    }
+    if (_mayFormMarker(trailingChars, leadingChars) && _tablePartReorders(node)) arrayForEach(trailingHalfNodes, (textNode) => {
+      textNode.data = stringReplace(textNode.data, TMPL_MARKER_TRAILING, "");
     });
   };
   const _isClobbered = function _isClobbered2(element) {
@@ -10051,21 +10271,20 @@ function createDOMPurify() {
     if (transformCaseFunc(realTagName) !== "form") return false;
     return typeof element.nodeName !== "string" || typeof element.textContent !== "string" || typeof element.removeChild !== "function" || element.attributes !== getAttributes(element) || typeof element.removeAttribute !== "function" || typeof element.removeAttributeNode !== "function" || typeof element.getAttributeNode !== "function" || typeof element.setAttribute !== "function" || typeof element.namespaceURI !== "string" || typeof element.insertBefore !== "function" || typeof element.hasChildNodes !== "function" || element.nodeType !== getNodeType(element) || element.childNodes !== getChildNodes(element);
   };
-  const _isDocumentFragment = function _isDocumentFragment2(value) {
-    if (!getNodeType || typeof value !== "object" || value === null) return false;
+  const _nodeTypeOf = function _nodeTypeOf2(value) {
+    if (!getNodeType || typeof value !== "object" || value === null) return null;
     try {
-      return getNodeType(value) === NODE_TYPE.documentFragment;
+      const nodeType = getNodeType(value);
+      return typeof nodeType === "number" ? nodeType : null;
     } catch (_) {
-      return false;
+      return null;
     }
   };
+  const _isDocumentFragment = function _isDocumentFragment2(value) {
+    return _nodeTypeOf(value) === NODE_TYPE.documentFragment;
+  };
   const _isNode = function _isNode2(value) {
-    if (!getNodeType || typeof value !== "object" || value === null) return false;
-    try {
-      return typeof getNodeType(value) === "number";
-    } catch (_) {
-      return false;
-    }
+    return _nodeTypeOf(value) !== null;
   };
   function _executeHooks(hooks2, currentNode, data) {
     if (hooks2.length === 0) return;
@@ -10073,11 +10292,20 @@ function createDOMPurify() {
       hook.call(DOMPurify, currentNode, data, CONFIG);
     });
   }
-  const _isUnsafeNode = function _isUnsafeNode2(currentNode, tagName) {
-    if (SAFE_FOR_XML && currentNode.hasChildNodes() && !_isNode(currentNode.firstElementChild) && regExpTest(ELEMENT_MARKUP_PROBE, currentNode.textContent) && regExpTest(ELEMENT_MARKUP_PROBE, currentNode.innerHTML)) return true;
-    if (SAFE_FOR_XML && currentNode.namespaceURI === HTML_NAMESPACE && LITERAL_TEXT_ELEMENTS[tagName] && (_isNode(currentNode.firstElementChild) || typeof currentNode.textContent === "string" && regExpTest(LITERAL_TEXT_CLOSE[tagName], currentNode.textContent))) return true;
-    if (currentNode.nodeType === NODE_TYPE.processingInstruction) return true;
-    if (SAFE_FOR_XML && currentNode.nodeType === NODE_TYPE.comment && regExpTest(COMMENT_MARKUP_PROBE, currentNode.data)) return true;
+  const _isMalformedElement = function _isMalformedElement2(currentNode, tagName) {
+    const isVoid = Boolean(VOID_ELEMENTS[tagName]);
+    const literal = Boolean(LITERAL_TEXT_ELEMENTS[tagName]);
+    if (!isVoid && !literal && !ESCAPABLE_TEXT_ELEMENTS[tagName]) return false;
+    if (_readNamespaceURI(currentNode) !== HTML_NAMESPACE) return false;
+    if (isVoid) return currentNode.hasChildNodes();
+    if (_isNode(currentNode.firstElementChild)) return true;
+    return literal && typeof currentNode.textContent === "string" && regExpTest(ELEMENT_MARKUP_PROBE, currentNode.textContent);
+  };
+  const _isUnsafeNode = function _isUnsafeNode2(currentNode, tagName, nodeType, root) {
+    if (SAFE_FOR_XML && nodeType === NODE_TYPE.element && !(tagName === "body" && getParentNode(currentNode) === root) && currentNode.hasChildNodes() && !_isNode(currentNode.firstElementChild) && regExpTest(ELEMENT_MARKUP_PROBE, currentNode.textContent) && regExpTest(ELEMENT_MARKUP_PROBE, currentNode.innerHTML)) return true;
+    if (SAFE_FOR_XML && nodeType === NODE_TYPE.element && _isMalformedElement(currentNode, tagName)) return true;
+    if (nodeType === NODE_TYPE.processingInstruction) return true;
+    if (SAFE_FOR_XML && nodeType === NODE_TYPE.comment && regExpTest(COMMENT_UNSAFE, currentNode.data)) return true;
     return false;
   };
   const _matchesNameCheck = function _matchesNameCheck2(check, name) {
@@ -10090,15 +10318,12 @@ function createDOMPurify() {
   };
   const _sanitizeDisallowedNode = function _sanitizeDisallowedNode2(currentNode, tagName, root) {
     if (!FORBID_TAGS[tagName] && _isBasicCustomElement(tagName) && _matchesNameCheck(CUSTOM_ELEMENT_HANDLING.tagNameCheck, tagName)) return false;
-    if (KEEP_CONTENT && !FORBID_CONTENTS[tagName]) {
+    if (KEEP_CONTENT && !FORBID_CONTENTS[tagName] && !FORBID_CONTENTS[stringToLowerCase(tagName)]) {
       const parentNode = getParentNode(currentNode);
       const childNodes = getChildNodes(currentNode);
-      if (childNodes && parentNode) {
+      if (childNodes && parentNode && currentNode !== root) {
         const childCount = childNodes.length;
-        for (let i = childCount - 1; i >= 0; --i) {
-          const hoisted = currentNode === root ? cloneNode(childNodes[i], true) : childNodes[i];
-          parentNode.insertBefore(hoisted, getNextSibling(currentNode));
-        }
+        for (let i = childCount - 1; i >= 0; --i) parentNode.insertBefore(childNodes[i], getNextSibling(currentNode));
       }
     }
     _forceRemove(currentNode);
@@ -10106,14 +10331,16 @@ function createDOMPurify() {
   };
   const _forkSharedAllowlist = function _forkSharedAllowlist2(hookList, set, defaultSet, setConfigSet) {
     if (hookList.length === 0) return set;
-    return set === defaultSet || set === setConfigSet ? clone(set) : set;
+    return set === defaultSet || set === setConfigSet ? cloneSet(set) : set;
   };
   const _handleHookDetachedNode = function _handleHookDetachedNode2(currentNode, root) {
     if (currentNode === root || getParentNode(currentNode) !== null) return false;
-    if (IN_PLACE) _neutralizeSubtree(currentNode);
+    if (IN_PLACE) inPlaceTree.neutralizeSubtree(currentNode);
+    inPlaceTree.unmarkVisited(currentNode);
     return true;
   };
   const _sanitizeElements = function _sanitizeElements2(currentNode, root) {
+    inPlaceTree.markVisited(currentNode);
     _executeHooks(hooks.beforeSanitizeElements, currentNode, null);
     if (_handleHookDetachedNode(currentNode, root)) return true;
     if (_isClobbered(currentNode)) {
@@ -10121,25 +10348,19 @@ function createDOMPurify() {
       return true;
     }
     const tagName = transformCaseFunc(_readNodeName(currentNode));
+    const nodeType = _readNodeType(currentNode);
     ALLOWED_TAGS = _forkSharedAllowlist(hooks.uponSanitizeElement, ALLOWED_TAGS, DEFAULT_ALLOWED_TAGS, SET_CONFIG_ALLOWED_TAGS);
     _executeHooks(hooks.uponSanitizeElement, currentNode, {
       tagName,
       allowedTags: ALLOWED_TAGS
     });
     if (_handleHookDetachedNode(currentNode, root)) return true;
-    if (_isUnsafeNode(currentNode, tagName)) {
+    if (_isUnsafeNode(currentNode, tagName, nodeType, root)) {
       _forceRemove(currentNode);
       return true;
     }
-    if (FORBID_TAGS[tagName] || !(EXTRA_ELEMENT_HANDLING.tagCheck instanceof Function && EXTRA_ELEMENT_HANDLING.tagCheck(tagName)) && !ALLOWED_TAGS[tagName]) {
-      const removed = _sanitizeDisallowedNode(currentNode, tagName, root);
-      if (removed === false) {
-        _executeHooks(hooks.afterSanitizeElements, currentNode, null);
-        if (_handleHookDetachedNode(currentNode, root)) return true;
-      }
-      return removed;
-    }
-    if (_readNodeType(currentNode) === NODE_TYPE.element && !_checkValidNamespace(currentNode)) {
+    if ((FORBID_TAGS[tagName] || !ALLOWED_TAGS[tagName] && !(extraTagCheck && extraTagCheck(tagName))) && _sanitizeDisallowedNode(currentNode, tagName, root)) return true;
+    if (nodeType === NODE_TYPE.element && !_checkValidNamespace(currentNode)) {
       _forceRemove(currentNode);
       return true;
     }
@@ -10147,9 +10368,10 @@ function createDOMPurify() {
       _forceRemove(currentNode);
       return true;
     }
-    if (SAFE_FOR_TEMPLATES && currentNode.nodeType === NODE_TYPE.text) {
-      const content = _stripTemplateExpressions(currentNode.textContent);
-      if (currentNode.textContent !== content) {
+    if (SAFE_FOR_TEMPLATES && nodeType === NODE_TYPE.text) {
+      const text2 = currentNode.textContent;
+      const content = _stripTemplateExpressions(text2);
+      if (text2 !== content) {
         arrayPush(DOMPurify.removed, { element: currentNode.cloneNode() });
         currentNode.textContent = content;
       }
@@ -10161,14 +10383,14 @@ function createDOMPurify() {
     if (FORBID_ATTR[lcName]) return false;
     if (_isPatchLinkageAttribute(lcName, lcTag)) return false;
     if (SANITIZE_DOM && (lcName === "id" || lcName === "name") && (value in document2 || value in formElement)) return false;
-    const nameIsPermitted = ALLOWED_ATTR[lcName] || EXTRA_ELEMENT_HANDLING.attributeCheck instanceof Function && EXTRA_ELEMENT_HANDLING.attributeCheck(lcName, lcTag);
     if (ALLOW_DATA_ATTR && regExpTest(DATA_ATTR$1, lcName)) return true;
     if (ALLOW_ARIA_ATTR && regExpTest(ARIA_ATTR$1, lcName)) return true;
-    if (!nameIsPermitted) return _isBasicCustomElement(lcTag) && _matchesNameCheck(CUSTOM_ELEMENT_HANDLING.tagNameCheck, lcTag) && _matchesNameCheck(CUSTOM_ELEMENT_HANDLING.attributeNameCheck, lcName, lcTag) || lcName === "is" && CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements && _matchesNameCheck(CUSTOM_ELEMENT_HANDLING.tagNameCheck, value);
+    if (!(ALLOWED_ATTR[lcName] || extraAttrCheck && extraAttrCheck(lcName, lcTag))) return _isBasicCustomElement(lcTag) && _matchesNameCheck(CUSTOM_ELEMENT_HANDLING.tagNameCheck, lcTag) && _matchesNameCheck(CUSTOM_ELEMENT_HANDLING.attributeNameCheck, lcName, lcTag) || lcName === "is" && CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements && _matchesNameCheck(CUSTOM_ELEMENT_HANDLING.tagNameCheck, value);
     if (URI_SAFE_ATTRIBUTES[lcName]) return true;
-    if (regExpTest(IS_ALLOWED_URI$1, stringReplace(value, ATTR_WHITESPACE$1, ""))) return true;
+    const compactValue = stringReplace(value, ATTR_WHITESPACE$1, "");
+    if (regExpTest(IS_ALLOWED_URI$1, compactValue)) return true;
     if ((lcName === "src" || lcName === "xlink:href" || lcName === "href") && lcTag !== "script" && stringIndexOf(value, "data:") === 0 && DATA_URI_TAGS[lcTag]) return true;
-    if (ALLOW_UNKNOWN_PROTOCOLS && !regExpTest(IS_SCRIPT_OR_DATA$1, stringReplace(value, ATTR_WHITESPACE$1, ""))) return true;
+    if (ALLOW_UNKNOWN_PROTOCOLS && !regExpTest(IS_SCRIPT_OR_DATA$1, compactValue)) return true;
     return !value;
   };
   const RESERVED_CUSTOM_ELEMENT_NAMES = addToSet({}, [
@@ -10207,10 +10429,14 @@ function createDOMPurify() {
       return false;
     }
   };
+  const _isUnsafeAttributeValue = function _isUnsafeAttributeValue2(name, value) {
+    if (SAFE_FOR_XML && regExpTest(ATTR_VALUE_BREAKOUT, value)) return true;
+    return stringToLowerCase(name) === "attributename" && stringIndexOf(value, "href") !== -1;
+  };
   const _sanitizeAttributes = function _sanitizeAttributes2(currentNode, root) {
     _executeHooks(hooks.beforeSanitizeAttributes, currentNode, null);
     if (_handleHookDetachedNode(currentNode, root)) return;
-    const attributes = currentNode.attributes;
+    const attributes = _readAttributes(currentNode);
     if (!attributes || _isClobbered(currentNode)) return;
     ALLOWED_ATTR = _forkSharedAllowlist(hooks.uponSanitizeAttribute, ALLOWED_ATTR, DEFAULT_ALLOWED_ATTR, SET_CONFIG_ALLOWED_ATTR);
     const hookEvent = {
@@ -10221,9 +10447,10 @@ function createDOMPurify() {
       forceKeepAttr: void 0
     };
     let l = attributes.length;
-    const lcTag = transformCaseFunc(currentNode.nodeName);
+    const lcTag = transformCaseFunc(_readNodeName(currentNode));
     while (l--) {
       const attr = attributes[l];
+      if (!attr) continue;
       const name = attr.name, namespaceURI = attr.namespaceURI, attrValue = attr.value;
       const lcName = transformCaseFunc(name);
       const initValue = attrValue;
@@ -10240,11 +10467,7 @@ function createDOMPurify() {
         value = SANITIZE_NAMED_PROPS_PREFIX + value;
         recreatedNamedProp = true;
       }
-      if (SAFE_FOR_XML && regExpTest(/((--!?|])>)|<\/(style|script|title|xmp|textarea|noscript|iframe|noembed|noframes)/i, value)) {
-        _removeAttribute(name, currentNode, attr);
-        continue;
-      }
-      if (lcName === "attributename" && stringMatch(value, "href")) {
+      if (_isUnsafeAttributeValue(name, value)) {
         _removeAttribute(name, currentNode, attr);
         continue;
       }
@@ -10270,23 +10493,43 @@ function createDOMPurify() {
     _executeHooks(hooks.afterSanitizeAttributes, currentNode, null);
     _handleHookDetachedNode(currentNode, root);
   };
+  const _sanitizeNode = function _sanitizeNode2(node, root) {
+    _sanitizeElements(node, root);
+    _sanitizeAttributes(node, root);
+    if (_isDocumentFragment(node.content)) _sanitizeShadowDOM2(node.content);
+  };
+  const _sanitizeMirrorCopies = function _sanitizeMirrorCopies2(root) {
+    var _root$querySelectorAl3;
+    if (!ALLOWED_TAGS.selectedcontent && !extraTagCheck) return;
+    const mirrors = (_root$querySelectorAl3 = root.querySelectorAll) === null || _root$querySelectorAl3 === void 0 ? void 0 : _root$querySelectorAl3.call(root, "selectedcontent");
+    if (!mirrors || mirrors.length === 0) return;
+    arrayForEach(arraySlice(mirrors), (mirror) => {
+      const iterator = _createNodeIterator(mirror);
+      let node = iterator.nextNode();
+      while (node = iterator.nextNode()) _sanitizeNode(node, mirror);
+    });
+  };
+  const _isSanitizedShadowRoot = function _isSanitizedShadowRoot2(shadowRoot) {
+    return SANITIZED_SHADOW_ROOTS !== null && setHas(SANITIZED_SHADOW_ROOTS, shadowRoot);
+  };
   const _sanitizeShadowDOM2 = function _sanitizeShadowDOM(fragment) {
+    if (SANITIZED_SHADOW_ROOTS) setAdd(SANITIZED_SHADOW_ROOTS, fragment);
     let shadowNode = null;
     const shadowIterator = _createNodeIterator(fragment);
     _executeHooks(hooks.beforeSanitizeShadowDOM, fragment, null);
     while (shadowNode = shadowIterator.nextNode()) {
       _executeHooks(hooks.uponSanitizeShadowNode, shadowNode, null);
-      _sanitizeElements(shadowNode, fragment);
-      _sanitizeAttributes(shadowNode, fragment);
-      if (_isDocumentFragment(shadowNode.content)) _sanitizeShadowDOM2(shadowNode.content);
+      _sanitizeNode(shadowNode, fragment);
       if (_readNodeType(shadowNode) === NODE_TYPE.element) {
         const innerSr = getShadowRoot(shadowNode);
-        if (_isDocumentFragment(innerSr)) {
+        if (_isDocumentFragment(innerSr) && !_isSanitizedShadowRoot(innerSr)) {
           _sanitizeAttachedShadowRoots(innerSr);
           _sanitizeShadowDOM2(innerSr);
         }
       }
     }
+    _sanitizeMirrorCopies(fragment);
+    if (SAFE_FOR_TEMPLATES) _scrubOwnCharacterData(fragment);
     _executeHooks(hooks.afterSanitizeShadowDOM, fragment, null);
   };
   const _sanitizeAttachedShadowRoots = function _sanitizeAttachedShadowRoots2(root) {
@@ -10297,7 +10540,7 @@ function createDOMPurify() {
     while (stack.length > 0) {
       const item = stack.pop();
       if (item.shadow) {
-        _sanitizeShadowDOM2(item.shadow);
+        if (!_isSanitizedShadowRoot(item.shadow)) _sanitizeShadowDOM2(item.shadow);
         continue;
       }
       const node = item.node;
@@ -10329,14 +10572,13 @@ function createDOMPurify() {
       }
     }
   };
-  DOMPurify.sanitize = function(dirty) {
+  const _sanitize = function _sanitize2(dirty) {
     let cfg = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {};
     let body = null;
     let importedNode = null;
     let currentNode = null;
     let returnNode = null;
-    IS_EMPTY_INPUT = !dirty;
-    if (IS_EMPTY_INPUT) dirty = "<!-->";
+    if (!dirty) dirty = "";
     if (typeof dirty !== "string" && !_isNode(dirty)) {
       dirty = stringifyValue(dirty);
       if (typeof dirty !== "string") throw typeErrorCreate("dirty is not a string, aborting");
@@ -10346,69 +10588,66 @@ function createDOMPurify() {
       ALLOWED_TAGS = SET_CONFIG_ALLOWED_TAGS;
       ALLOWED_ATTR = SET_CONFIG_ALLOWED_ATTR;
     } else _parseConfig(cfg);
-    if (hooks.uponSanitizeElement.length > 0 || hooks.uponSanitizeAttribute.length > 0) ALLOWED_TAGS = clone(ALLOWED_TAGS);
-    if (hooks.uponSanitizeAttribute.length > 0) ALLOWED_ATTR = clone(ALLOWED_ATTR);
+    ACTIVE_CONFIG = CONFIG;
     DOMPurify.removed = [];
     const inPlace = IN_PLACE && typeof dirty !== "string" && _isNode(dirty);
+    let inPlaceNodes = [];
+    const outerTracking = inPlaceTree.saveTracking();
+    SANITIZED_SHADOW_ROOTS = _isNode(dirty) ? setCreate() : null;
     if (inPlace) {
-      _neutralizePatchLinkage(dirty);
+      inPlaceTree.neutralizePatchLinkage(dirty);
+      inPlaceNodes = inPlaceTree.collectLiveNodes(dirty);
       const nn = _readNodeName(dirty);
       if (typeof nn === "string") {
         const tagName = transformCaseFunc(nn);
         if (!ALLOWED_TAGS[tagName] || FORBID_TAGS[tagName]) {
-          _neutralizeRoot(dirty);
+          inPlaceTree.failClosed(dirty, inPlaceNodes);
           throw typeErrorCreate("root node is forbidden and cannot be sanitized in-place");
         }
       }
       if (_isClobbered(dirty)) {
-        _neutralizeRoot(dirty);
+        inPlaceTree.failClosed(dirty, inPlaceNodes);
         throw typeErrorCreate("root node is clobbered and cannot be sanitized in-place");
       }
-      try {
-        _sanitizeAttachedShadowRoots(dirty);
-      } catch (error) {
-        _neutralizeRoot(dirty);
-        throw error;
-      }
+      inPlaceTree.startTracking();
     } else if (_isNode(dirty)) {
       body = _initDocument("<!---->");
-      importedNode = body.ownerDocument.importNode(dirty, true);
-      if (importedNode.nodeType === NODE_TYPE.element && importedNode.nodeName === "BODY") body = importedNode;
-      else if (importedNode.nodeName === "HTML") body = importedNode;
-      else body.appendChild(importedNode);
+      const scratchDocument = body.ownerDocument;
+      importedNode = scratchDocument.importNode(dirty, true);
+      const isHtmlElement = importedNode.nodeType === NODE_TYPE.element && _readNamespaceURI(importedNode) === HTML_NAMESPACE;
+      if (isHtmlElement && scratchDocument.body && importedNode.nodeName === "BODY") {
+        scratchDocument.documentElement.replaceChild(importedNode, scratchDocument.body);
+        body = importedNode;
+      } else if (isHtmlElement && importedNode.nodeName === "HTML") {
+        scratchDocument.replaceChild(importedNode, scratchDocument.documentElement);
+        body = importedNode;
+      } else body.appendChild(importedNode);
       _sanitizeAttachedShadowRoots(body);
     } else {
-      if (!RETURN_DOM && !SAFE_FOR_TEMPLATES && !WHOLE_DOCUMENT && dirty.indexOf("<") === -1) return trustedTypesPolicy && RETURN_TRUSTED_TYPE ? _createTrustedHTML(dirty) : dirty;
+      if (!RETURN_DOM && !SAFE_FOR_TEMPLATES && !WHOLE_DOCUMENT && dirty.indexOf("<") === -1) return _signOutput(dirty);
       body = _initDocument(dirty);
       if (!body) return RETURN_DOM ? null : RETURN_TRUSTED_TYPE ? emptyHTML : "";
     }
-    if (body && FORCE_BODY) _forceRemove(body.firstChild);
     const walkRoot = inPlace ? dirty : body;
+    let mirrorObserver = null;
     try {
-      const nodeIterator = _createNodeIterator(walkRoot);
-      while (currentNode = nodeIterator.nextNode()) {
-        _sanitizeElements(currentNode, walkRoot);
-        _sanitizeAttributes(currentNode, walkRoot);
-        if (_isDocumentFragment(currentNode.content)) _sanitizeShadowDOM2(currentNode.content);
-      }
-    } catch (error) {
       if (inPlace) {
-        _neutralizeRoot(dirty);
-        arrayForEach(DOMPurify.removed, (entry) => {
-          if (entry.element) _neutralizeSubtree(entry.element);
-        });
+        mirrorObserver = inPlaceTree.observeMirrorTargets(inPlaceNodes);
+        _sanitizeAttachedShadowRoots(dirty);
       }
+      const nodeIterator = _createNodeIterator(walkRoot);
+      while (currentNode = nodeIterator.nextNode()) _sanitizeNode(currentNode, walkRoot);
+      if (inPlace) inPlaceTree.sanitizeUnvisitedNodes(dirty, inPlaceNodes);
+      else _sanitizeMirrorCopies(body);
+    } catch (error) {
+      if (inPlace) inPlaceTree.failClosed(dirty, inPlaceNodes);
       throw error;
+    } finally {
+      if (mirrorObserver) inPlaceTree.neutralizeMirrorCopies(mirrorObserver);
+      inPlaceTree.restoreTracking(outerTracking);
     }
     if (inPlace) {
-      let rootWasRemoved = false;
-      arrayForEach(DOMPurify.removed, (entry) => {
-        if (entry.element) {
-          if (entry.element === dirty) rootWasRemoved = true;
-          _neutralizeSubtree(entry.element);
-        }
-      });
-      if (rootWasRemoved) throw typeErrorCreate("a node selected for removal could not be safely returned; refusing to sanitize in place");
+      if (inPlaceTree.neutralizeDiscarded(dirty, inPlaceNodes)) throw typeErrorCreate("a node selected for removal could not be safely returned; refusing to sanitize in place");
       if (SAFE_FOR_TEMPLATES) _scrubTemplateExpressions2(dirty);
       return dirty;
     }
@@ -10421,10 +10660,31 @@ function createDOMPurify() {
       if (ALLOWED_ATTR.shadowroot || ALLOWED_ATTR.shadowrootmode) returnNode = importNode.call(originalDocument, returnNode, true);
       return returnNode;
     }
+    if (SAFE_FOR_TEMPLATES) _scrubOwnCharacterData(body);
     let serializedHTML = WHOLE_DOCUMENT ? body.outerHTML : body.innerHTML;
     if (WHOLE_DOCUMENT && ALLOWED_TAGS["!doctype"] && body.ownerDocument && body.ownerDocument.doctype && body.ownerDocument.doctype.name && regExpTest(DOCTYPE_NAME, body.ownerDocument.doctype.name)) serializedHTML = "<!DOCTYPE " + body.ownerDocument.doctype.name + ">\n" + serializedHTML;
-    if (SAFE_FOR_TEMPLATES) serializedHTML = _stripTemplateExpressions(serializedHTML);
-    return trustedTypesPolicy && RETURN_TRUSTED_TYPE ? _createTrustedHTML(serializedHTML) : serializedHTML;
+    return _signOutput(serializedHTML);
+  };
+  DOMPurify.sanitize = function(dirty) {
+    let cfg = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {};
+    const outerConfig = ACTIVE_CONFIG;
+    const outerTags = ALLOWED_TAGS;
+    const outerAttr = ALLOWED_ATTR;
+    const outerRemoved = DOMPurify.removed;
+    const outerShadowRoots = SANITIZED_SHADOW_ROOTS;
+    ACTIVE_CONFIG = null;
+    try {
+      return _sanitize(dirty, cfg);
+    } finally {
+      ACTIVE_CONFIG = outerConfig;
+      SANITIZED_SHADOW_ROOTS = outerShadowRoots;
+      if (outerConfig) {
+        if (!SET_CONFIG) _parseConfig(outerConfig);
+        ALLOWED_TAGS = outerTags;
+        ALLOWED_ATTR = outerAttr;
+        DOMPurify.removed = outerRemoved;
+      }
+    }
   };
   DOMPurify.setConfig = function() {
     let cfg = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : {};
@@ -10445,6 +10705,7 @@ function createDOMPurify() {
     if (!CONFIG) _parseConfig({});
     const lcTag = transformCaseFunc(tag);
     const lcName = transformCaseFunc(attr);
+    if (typeof value === "string" && (_isUnsafeAttributeValue(attr, value) || !ALLOW_SELF_CLOSE_IN_ATTR && regExpTest(SELF_CLOSING_TAG, value))) return false;
     return _isValidAttribute(lcTag, lcName, value);
   };
   DOMPurify.addHook = function(entryPoint, hookFunction) {
@@ -10619,6 +10880,14 @@ function safeInlineCss(value) {
   }
   return declarations.join(" ");
 }
+function mergeArticleStyles(element, styles) {
+  for (const [key, value] of Object.entries(styles)) {
+    const property = key.replace(/[A-Z]/g, (letter) => "-" + letter.toLowerCase());
+    if (typeof value === "string" && cssProperties.has(property) && !hasUnsafeCss(value)) {
+      element.style.setProperty(property, value);
+    }
+  }
+}
 function setSafeInlineStyle(element, css) {
   if (!element) return;
   const safe = safeInlineCss(css);
@@ -10671,6 +10940,7 @@ function sanitizeHtmlFragment(html2) {
     ADD_ATTR: ["data-container", "data-side"],
     ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|tel|obsidian|app|blob):|[^a-z]|[a-z+.-]+(?:[^a-z+.-:]|$))/i
   });
+  if (!fragment) throw new Error("HTML sanitization returned no document fragment");
   return { fragment, removedCount: purifier.removed.length + policyRemovals };
 }
 function safeHtmlToElement(html2) {
@@ -10683,6 +10953,9 @@ function replaceWithSafeHtml(element, html2) {
   element.replaceChildren(result.fragment);
   return result.removedCount;
 }
+
+// src/view.ts
+var import_obsidian9 = require("obsidian");
 
 // src/core/render/previewSession.ts
 var PreviewSession = class {
@@ -11112,13 +11385,13 @@ function wrapImageCaption(image, caption) {
   });
   if (!standalone) return;
   const figure = createEl("figure", { cls: "mp-image-container" });
-  figure.setCssStyles({ margin: wiki ? "0 auto" : "1em auto", textAlign: "center", display: "block" });
+  mergeArticleStyles(figure, { margin: wiki ? "0 auto" : "1em auto", textAlign: "center", display: "block" });
   (paragraph ? parent : image).replaceWith(figure);
   figure.appendChild(image);
   if (caption) {
     const label = figure.createEl("figcaption", { cls: "mp-image-caption" });
     label.textContent = caption;
-    label.setCssStyles({ textAlign: "center", color: "#888", fontSize: "0.9em", marginTop: "6px", display: "block" });
+    mergeArticleStyles(label, { textAlign: "center", color: "#888", fontSize: "0.9em", marginTop: "6px", display: "block" });
   }
 }
 
@@ -11453,7 +11726,7 @@ function processTables(container, settings) {
     if (table.closest(".mp-table-wrapper")) return;
     const wrapper = createDiv();
     wrapper.className = "mp-table-wrapper";
-    wrapper.setCssStyles({ cssText: "width: 100%; overflow-x: auto; margin: 1em 0; -webkit-overflow-scrolling: touch;" });
+    setSafeInlineStyle(wrapper, "width: 100%; overflow-x: auto; margin: 1em 0; -webkit-overflow-scrolling: touch;");
     (_a = table.parentNode) == null ? void 0 : _a.insertBefore(wrapper, table);
     wrapper.appendChild(table);
   });
@@ -11518,16 +11791,16 @@ var MPConverter = class {
     if (!title) return;
     const card = createDiv();
     card.className = "mp-frontmatter-card";
-    card.setCssStyles({ cssText: "background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; padding: 24px 28px; margin: 0 0 24px 0; border-radius: 12px; text-align: center;" });
+    setSafeInlineStyle(card, "background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; padding: 24px 28px; margin: 0 0 24px 0; border-radius: 12px; text-align: center;");
     const titleEl = createEl("h1");
     titleEl.className = "mp-fm-title";
     titleEl.textContent = title;
-    titleEl.setCssStyles({ cssText: "margin: 0 0 8px 0; font-size: 1.6em; font-weight: 700; color: #fff; line-height: 1.3;" });
+    setSafeInlineStyle(titleEl, "margin: 0 0 8px 0; font-size: 1.6em; font-weight: 700; color: #fff; line-height: 1.3;");
     card.appendChild(titleEl);
     if (author || date) {
       const metaEl = createDiv();
       metaEl.className = "mp-fm-meta";
-      metaEl.setCssStyles({ cssText: "font-size: 0.9em; opacity: 0.85; color: #f0f0f0;" });
+      setSafeInlineStyle(metaEl, "font-size: 0.9em; opacity: 0.85; color: #f0f0f0;");
       const parts = [];
       if (author) parts.push(author);
       if (date) parts.push(date);
@@ -11614,10 +11887,10 @@ var MPConverter = class {
       const calloutDiv = createDiv();
       calloutDiv.className = "mp-callout";
       calloutDiv.setAttribute("data-callout-type", calloutType);
-      calloutDiv.setCssStyles({ cssText: `border-left: 4px solid ${config.color}; background: ${config.color}11; padding: 12px 16px; margin: 16px 0; border-radius: 0 8px 8px 0;` });
+      setSafeInlineStyle(calloutDiv, `border-left: 4px solid ${config.color}; background: ${config.color}11; padding: 12px 16px; margin: 16px 0; border-radius: 0 8px 8px 0;`);
       const titleDiv = createDiv();
       titleDiv.className = "mp-callout-title";
-      titleDiv.setCssStyles({ cssText: `font-weight: bold; color: ${config.color}; margin-bottom: 8px; font-size: 1em; display: flex; align-items: center; gap: 6px;` });
+      setSafeInlineStyle(titleDiv, `font-weight: bold; color: ${config.color}; margin-bottom: 8px; font-size: 1em; display: flex; align-items: center; gap: 6px;`);
       const iconEl = createSpan();
       iconEl.textContent = config.icon;
       const labelEl = createSpan();
@@ -11627,7 +11900,7 @@ var MPConverter = class {
       if (contentEl) {
         const contentDiv = createDiv();
         contentDiv.className = "mp-callout-content";
-        contentDiv.setCssStyles({ cssText: "color: #333; line-height: 1.7;" });
+        setSafeInlineStyle(contentDiv, "color: #333; line-height: 1.7;");
         contentDiv.append(...Array.from(contentEl.childNodes, (node) => node.cloneNode(true)));
         calloutDiv.appendChild(contentDiv);
       }
@@ -11667,7 +11940,7 @@ var MPConverter = class {
       image.dataset.linktext = linktext;
       const alt = (_b = embed.getAttribute("alt")) != null ? _b : image.alt;
       if (alt) image.alt = alt;
-      image.setCssStyles({ maxWidth: "100%", display: "inline-block", margin: "0" });
+      mergeArticleStyles(image, { maxWidth: "100%", display: "inline-block", margin: "0" });
       embed.replaceWith(image);
       wrapImageCaption(image, enableImageCaptions ? alt : "");
     });
@@ -11685,41 +11958,41 @@ var MPConverter = class {
     if (footnoteRefs.length > 0 && footnotesMap.size > 0) {
       footnoteRefs.forEach((ref, index) => {
         ref.textContent = `[${index + 1}]`;
-        ref.setCssStyles({ textDecoration: "none" });
-        ref.setCssStyles({ color: "var(--text-accent)" });
+        mergeArticleStyles(ref, { textDecoration: "none" });
+        mergeArticleStyles(ref, { color: "var(--text-accent)" });
         ref.removeAttribute("href");
       });
       let refSection = container.querySelector(".mp-reference-section");
       if (!refSection) {
         const hr = createEl("hr");
         hr.className = "mp-footnote-separator";
-        hr.setCssStyles({ margin: "30px 0 20px" });
-        hr.setCssStyles({ border: "none" });
-        hr.setCssStyles({ borderTop: "1px dashed #ccc" });
+        mergeArticleStyles(hr, { margin: "30px 0 20px" });
+        mergeArticleStyles(hr, { border: "none" });
+        mergeArticleStyles(hr, { borderTop: "1px dashed #ccc" });
         container.appendChild(hr);
         refSection = createEl("section");
         refSection.className = "mp-reference-section";
         const title = createEl("h3");
         title.textContent = "\u53C2\u8003\u8D44\u6599";
         title.className = "mp-reference-title";
-        title.setCssStyles({ fontSize: "1.1em" });
-        title.setCssStyles({ fontWeight: "bold" });
-        title.setCssStyles({ marginBottom: "10px" });
+        mergeArticleStyles(title, { fontSize: "1.1em" });
+        mergeArticleStyles(title, { fontWeight: "bold" });
+        mergeArticleStyles(title, { marginBottom: "10px" });
         refSection.appendChild(title);
         container.appendChild(refSection);
       }
       const list = createEl("ol");
-      list.setCssStyles({ paddingLeft: "20px" });
-      list.setCssStyles({ margin: "0" });
-      list.setCssStyles({ fontSize: "0.9em" });
-      list.setCssStyles({ color: "#666" });
+      mergeArticleStyles(list, { paddingLeft: "20px" });
+      mergeArticleStyles(list, { margin: "0" });
+      mergeArticleStyles(list, { fontSize: "0.9em" });
+      mergeArticleStyles(list, { color: "#666" });
       footnoteRefs.forEach((ref) => {
         const href = ref.getAttribute("data-href");
       });
       footnoteItems.forEach((item) => {
         const li = createEl("li");
         li.append(...Array.from(item.childNodes, (node) => node.cloneNode(true)));
-        li.setCssStyles({ marginBottom: "4px" });
+        mergeArticleStyles(li, { marginBottom: "4px" });
         list.appendChild(li);
       });
       refSection.appendChild(list);
@@ -13471,8 +13744,8 @@ function applyStylePlan(root, styles, typography, profile, modern = false) {
     }
   }
   if (modern) {
-    root.querySelectorAll("ol").forEach((node) => node.setCssStyles({ listStyleType: "decimal" }));
-    root.querySelectorAll("ul").forEach((node) => node.setCssStyles({ listStyleType: "disc" }));
+    root.querySelectorAll("ol").forEach((node) => mergeArticleStyles(node, { listStyleType: "decimal" }));
+    root.querySelectorAll("ul").forEach((node) => mergeArticleStyles(node, { listStyleType: "disc" }));
     root.querySelectorAll("blockquote").forEach((quote) => {
       const paragraphs = Array.from(quote.querySelectorAll("p"));
       paragraphs.forEach((paragraph, index) => ownStyle(paragraph, `color:inherit;font-family:inherit;font-size:inherit;line-height:inherit;margin:0 0 ${index === paragraphs.length - 1 ? "0" : ".6em"};${safe}`));
@@ -13548,13 +13821,13 @@ var componentAccentColors = /#(?:4285f4|0f766e|ef4444|6366f1|d97706|0ea5e9|16a34
 function applyWechatComponentPalette(root, palette) {
   root.querySelectorAll(".mp-layout-card").forEach((element) => {
     const card = element;
-    card.setCssStyles({ background: palette.surface });
-    card.setCssStyles({ border: `1px solid ${palette.border}` });
-    card.setCssStyles({ borderLeft: `3px solid ${palette.accent}` });
-    card.setCssStyles({ boxShadow: "none" });
-    card.setCssStyles({ borderRadius: "4px" });
-    card.setCssStyles({ padding: "14px 16px" });
-    card.setCssStyles({ textAlign: "left" });
+    mergeArticleStyles(card, { background: palette.surface });
+    mergeArticleStyles(card, { border: `1px solid ${palette.border}` });
+    mergeArticleStyles(card, { borderLeft: `3px solid ${palette.accent}` });
+    mergeArticleStyles(card, { boxShadow: "none" });
+    mergeArticleStyles(card, { borderRadius: "4px" });
+    mergeArticleStyles(card, { padding: "14px 16px" });
+    mergeArticleStyles(card, { textAlign: "left" });
     card.querySelectorAll("*").forEach((child) => {
       const item = child;
       const original = item.getAttribute("data-mp-palette-origin") || item.getAttribute("style") || "";
@@ -13562,54 +13835,54 @@ function applyWechatComponentPalette(root, palette) {
         item.setAttribute("data-mp-palette-origin", original);
       }
       const semanticStatus = card.getAttribute("data-mp-layout") === "checklist" && /#(?:2f9e44|d97706)\b/i.test(original);
-      if (item.style.display === "flex") item.setCssStyles({ display: "block" });
-      if (item.style.display === "inline-flex") item.setCssStyles({ display: "inline-block" });
-      if (item.style.backgroundColor && !semanticStatus) item.setCssStyles({ backgroundColor: palette.surface });
+      if (item.style.display === "flex") mergeArticleStyles(item, { display: "block" });
+      if (item.style.display === "inline-flex") mergeArticleStyles(item, { display: "inline-block" });
+      if (item.style.backgroundColor && !semanticStatus) mergeArticleStyles(item, { backgroundColor: palette.surface });
       if (item.style.color && !semanticStatus) {
-        item.setCssStyles({ color: componentAccentColors.test(original) ? palette.accentText : palette.foreground });
+        mergeArticleStyles(item, { color: componentAccentColors.test(original) ? palette.accentText : palette.foreground });
       }
-      if (item.style.boxShadow) item.setCssStyles({ boxShadow: "none" });
+      if (item.style.boxShadow) mergeArticleStyles(item, { boxShadow: "none" });
     });
     const title = card.firstElementChild;
-    if (title) title.setCssStyles({ color: palette.accentText });
+    if (title) mergeArticleStyles(title, { color: palette.accentText });
     if (card.getAttribute("data-mp-layout") === "comparison-table") {
       card.querySelectorAll(":scope > div > div").forEach((side) => {
         const panel = side;
-        panel.setCssStyles({ display: "block" });
-        panel.setCssStyles({ marginBottom: "10px" });
-        panel.setCssStyles({ background: "#ffffff" });
-        panel.setCssStyles({ border: `1px solid ${palette.border}` });
-        panel.setCssStyles({ borderRadius: "4px" });
+        mergeArticleStyles(panel, { display: "block" });
+        mergeArticleStyles(panel, { marginBottom: "10px" });
+        mergeArticleStyles(panel, { background: "#ffffff" });
+        mergeArticleStyles(panel, { border: `1px solid ${palette.border}` });
+        mergeArticleStyles(panel, { borderRadius: "4px" });
       });
     }
   });
   root.querySelectorAll(".mp-frontmatter-card").forEach((element) => {
     const card = element;
-    card.setCssStyles({ background: palette.surface });
-    card.setCssStyles({ borderLeft: `3px solid ${palette.accent}` });
-    card.setCssStyles({ borderRadius: "4px" });
-    card.setCssStyles({ padding: "16px" });
-    card.setCssStyles({ textAlign: "left" });
+    mergeArticleStyles(card, { background: palette.surface });
+    mergeArticleStyles(card, { borderLeft: `3px solid ${palette.accent}` });
+    mergeArticleStyles(card, { borderRadius: "4px" });
+    mergeArticleStyles(card, { padding: "16px" });
+    mergeArticleStyles(card, { textAlign: "left" });
     const title = card.querySelector(".mp-fm-title");
     if (title) {
-      title.setCssStyles({ color: palette.foreground });
-      title.setCssStyles({ border: "0" });
-      title.setCssStyles({ padding: "0" });
-      title.setCssStyles({ margin: "0 0 8px" });
+      mergeArticleStyles(title, { color: palette.foreground });
+      mergeArticleStyles(title, { border: "0" });
+      mergeArticleStyles(title, { padding: "0" });
+      mergeArticleStyles(title, { margin: "0 0 8px" });
     }
     const meta = card.querySelector(".mp-fm-meta");
-    if (meta) meta.setCssStyles({ color: palette.foreground });
+    if (meta) mergeArticleStyles(meta, { color: palette.foreground });
   });
   root.querySelectorAll(".mp-callout").forEach((element) => {
     const callout = element;
     if (semanticCallouts.has(callout.getAttribute("data-callout-type") || "")) return;
-    callout.setCssStyles({ borderLeft: `3px solid ${palette.accent}` });
-    callout.setCssStyles({ background: palette.surface });
-    callout.setCssStyles({ borderRadius: "4px" });
+    mergeArticleStyles(callout, { borderLeft: `3px solid ${palette.accent}` });
+    mergeArticleStyles(callout, { background: palette.surface });
+    mergeArticleStyles(callout, { borderRadius: "4px" });
     const title = callout.querySelector(".mp-callout-title");
     if (title) {
-      title.setCssStyles({ color: palette.accentText });
-      title.setCssStyles({ display: "block" });
+      mergeArticleStyles(title, { color: palette.accentText });
+      mergeArticleStyles(title, { display: "block" });
     }
   });
 }
@@ -13770,7 +14043,7 @@ var ThemeTrialSession = class {
 };
 
 // src/styles/view/article-base.css
-var article_base_default = "/* Shared unchanged display rules: main article viewport and read-only gallery. */\r\n.mp-content-section { padding: 16px 20px; }\r\n.mp-content-section > :is(h1,h2,h3):first-child { margin-block-start: 0; }\r\n.mp-content-section :is(p,ul,ol) { padding: 0; margin: 0; }\r\n.mp-content-section :is(a,.footnote-ref,.footnote-backref) { color: var(--text-accent); text-decoration: none; }\r\n.mp-content-section table { width: 100%; margin-block: 1em; border-collapse: collapse; }\r\n.mp-content-section :is(td,th) { padding: 8px; border: 1px solid var(--background-modifier-border); }\r\n.mp-content-section hr { border: 0; border-block-start: 1px solid var(--background-modifier-border); margin-block: 20px; }\r\n.mp-content-section img { display: block; max-inline-size: 100%; block-size: auto; margin: 1em auto; }\r\n.mp-content-section .task-list-item { list-style-type: none; }\r\n.mp-content-section .task-list-item input { margin-inline-end: 6px; }\r\n.mp-content-section blockquote p { line-height: inherit; }\r\n";
+var article_base_default = "/* Shared unchanged display rules: main article viewport and read-only gallery. */\n.mp-content-section { padding: 16px 20px; }\n.mp-content-section > :is(h1,h2,h3):first-child { margin-block-start: 0; }\n.mp-content-section :is(p,ul,ol) { padding: 0; margin: 0; }\n.mp-content-section :is(a,.footnote-ref,.footnote-backref) { color: var(--text-accent); text-decoration: none; }\n.mp-content-section table { width: 100%; margin-block: 1em; border-collapse: collapse; }\n.mp-content-section :is(td,th) { padding: 8px; border: 1px solid var(--background-modifier-border); }\n.mp-content-section hr { border: 0; border-block-start: 1px solid var(--background-modifier-border); margin-block: 20px; }\n.mp-content-section img { display: block; max-inline-size: 100%; block-size: auto; margin: 1em auto; }\n.mp-content-section .task-list-item { list-style-type: none; }\n.mp-content-section .task-list-item input { margin-inline-end: 6px; }\n.mp-content-section blockquote p { line-height: inherit; }\n";
 
 // src/core/render/previewAnchor.ts
 function capturePreviewAnchor(scroller, article) {
@@ -16041,7 +16314,6 @@ var MPView = class extends import_obsidian9.ItemView {
       attr: { "aria-label": "\u4F7F\u7528\u6307\u5357" }
     });
     (0, import_obsidian9.setIcon)(helpButton, "help");
-    helpButton.setCssStyles({ position: "relative" });
     secondaryRow.createDiv({
       cls: "mp-help-tooltip",
       text: `\u4F7F\u7528\u6307\u5357\uFF1A
@@ -16795,7 +17067,7 @@ var MPView = class extends import_obsidian9.ItemView {
     } else {
       seoSection = createEl("section");
       seoSection.className = "mp-seo-hidden";
-      seoSection.setCssStyles({ cssText: "font-size: 0; color: transparent; line-height: 0; height: 0; overflow: hidden; opacity: 0; position: absolute; left: -9999px;" });
+      setSafeInlineStyle(seoSection, "font-size: 0; color: transparent; line-height: 0; height: 0; overflow: hidden; opacity: 0; position: absolute; left: -9999px;");
       seoSection.textContent = seoText;
       const contentSection = this.previewEl.querySelector(".mp-content-section");
       if (contentSection) {
@@ -19226,6 +19498,6 @@ html2canvas/dist/html2canvas.js:
       ***************************************************************************** *)
 
 dompurify/dist/purify.es.mjs:
-  (*! @license DOMPurify 3.4.16 | (c) Cure53 and other contributors | Released under the Apache license 2.0 and Mozilla Public License 2.0 | github.com/cure53/DOMPurify/blob/3.4.16/LICENSE *)
+  (*! @license DOMPurify 3.5.2 | (c) Cure53 and other contributors | Released under the Apache license 2.0 and Mozilla Public License 2.0 | github.com/cure53/DOMPurify/blob/3.5.2/LICENSE *)
   (*! regenerator-runtime -- Copyright (c) 2014-present, Facebook, Inc. -- license (MIT): https://github.com/babel/babel/blob/main/packages/babel-helpers/LICENSE *)
 */

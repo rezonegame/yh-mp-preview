@@ -43,6 +43,16 @@ export function safeInlineCss(value: string): string {
     return declarations.join(' ');
 }
 
+/** WeChat strips classes. Merge only allowed article properties, preserving unrelated declarations. */
+export function mergeArticleStyles(element: HTMLElement, styles: Partial<CSSStyleDeclaration>): void {
+    for (const [key, value] of Object.entries(styles)) {
+        const property = key.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase());
+        if (typeof value === 'string' && cssProperties.has(property) && !hasUnsafeCss(value)) {
+            element.style.setProperty(property, value);
+        }
+    }
+}
+
 export function setSafeInlineStyle(element: Element | null, css: string): void {
     if (!element) return;
     const safe = safeInlineCss(css);
@@ -102,6 +112,7 @@ export function sanitizeHtmlFragment(html: string): SanitizedFragment {
         ADD_ATTR: ['data-container', 'data-side'],
         ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|tel|obsidian|app|blob):|[^a-z]|[a-z+.-]+(?:[^a-z+.-:]|$))/i,
     });
+    if (!fragment) throw new Error('HTML sanitization returned no document fragment');
     return { fragment, removedCount: purifier.removed.length + policyRemovals };
 }
 

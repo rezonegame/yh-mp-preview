@@ -4,7 +4,18 @@ import { createDom, loadModule } from './helpers/dom-runtime.mjs';
 
 const dom = createDom();
 const { CopyManager } = await loadModule('src/copyManager.ts');
-const { replaceWithSafeHtml } = await loadModule('src/core/security/safeDom.ts');
+const { replaceWithSafeHtml, mergeArticleStyles } = await loadModule('src/core/security/safeDom.ts');
+
+test('article styles preserve unrelated typography and reject unsafe values', () => {
+  const node = document.createElement('p');
+  node.style.fontSize = '18px';
+  mergeArticleStyles(node, { textAlign: 'center', color: 'red', background: 'url(https://fixture.invalid/x)', cssText: 'display:none' });
+  assert.equal(node.style.fontSize, '18px');
+  assert.equal(node.style.textAlign, 'center');
+  assert.equal(node.style.color, 'red');
+  assert.equal(node.style.background, '');
+  assert.equal(node.style.display, '');
+});
 let written;
 globalThis.ClipboardItem = class { constructor(types) { this.types = types; } };
 Object.defineProperty(globalThis.navigator, 'clipboard', { configurable: true, value: { write: async items => { written = items; } } });

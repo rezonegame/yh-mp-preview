@@ -6,7 +6,7 @@ import { relative } from 'node:path';
 // frozen per file/rule while P2/P3 replace those implementations. Host/security
 // errors and every new-file error are never eligible for that allowance.
 const baselinePath = 'reports/host-audit-debt.json';
-const results = await new ESLint().lintFiles(['src']);
+const results = await new ESLint().lintFiles(['src', 'manifest.json', 'package.json']);
 const debt = {};
 const blockers = [];
 let warnings = 0;

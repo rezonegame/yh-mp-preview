@@ -1,3 +1,4 @@
+import { setSafeInlineStyle } from './core/security/safeDom';
 import { ItemView, WorkspaceLeaf, MarkdownRenderer, TFile, setIcon, Notice, Modal, Component, Menu } from 'obsidian';
 import { replaceWithSafeHtml } from './core/security/safeDom';
 import { PreviewSession } from './core/render/previewSession';
@@ -220,7 +221,6 @@ export class MPView extends ItemView {
             attr: { 'aria-label': '使用指南' }
         });
         setIcon(helpButton, 'help');
-        helpButton.setCssStyles({ position: 'relative' });
         // 帮助提示框
         secondaryRow.createDiv({
             cls: 'mp-help-tooltip',
@@ -1079,7 +1079,7 @@ export class MPView extends ItemView {
             // 创建新的 SEO 隐藏块
             seoSection = createEl('section');
             seoSection.className = 'mp-seo-hidden';
-            seoSection.setCssStyles({ cssText: 'font-size: 0; color: transparent; line-height: 0; height: 0; overflow: hidden; opacity: 0; position: absolute; left: -9999px;' });
+            setSafeInlineStyle(seoSection, 'font-size: 0; color: transparent; line-height: 0; height: 0; overflow: hidden; opacity: 0; position: absolute; left: -9999px;');
             seoSection.textContent = seoText;
 
             // 插入到预览内容末尾

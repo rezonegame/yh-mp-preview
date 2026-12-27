@@ -1,7 +1,7 @@
 import type { TemplateStyles } from './templateTypes';
 import { appendWechatReadingBaseline as baseline, paragraphRhythm, wechatReadingBaseline as reading } from './wechatReadingBaseline';
 import type { WechatReadingProfile } from './themeCatalog';
-import { setSafeInlineStyle } from '../security/safeDom';
+import { setSafeInlineStyle, mergeArticleStyles } from '../security/safeDom';
 import { resetReadingSpecifics, ownStyle, joinReadingCss } from './wechatThemeTokens';
 
 interface StyleRule { selector: string; css: string; include?: (element: Element) => boolean }
@@ -40,8 +40,8 @@ export function applyStylePlan(root: HTMLElement, styles: TemplateStyles, typogr
         }
     }
     if(modern){
-        root.querySelectorAll('ol').forEach(node=>(node as HTMLElement).setCssStyles({listStyleType:'decimal'}));
-        root.querySelectorAll('ul').forEach(node=>(node as HTMLElement).setCssStyles({listStyleType:'disc'}));
+        root.querySelectorAll('ol').forEach(node => mergeArticleStyles(node, { listStyleType: 'decimal' }));
+        root.querySelectorAll('ul').forEach(node => mergeArticleStyles(node, { listStyleType: 'disc' }));
         root.querySelectorAll('blockquote').forEach(quote=>{
             const paragraphs=Array.from(quote.querySelectorAll('p'));
             paragraphs.forEach((paragraph,index)=>ownStyle(paragraph,`color:inherit;font-family:inherit;font-size:inherit;line-height:inherit;margin:0 0 ${index===paragraphs.length-1?'0':'.6em'};${safe}`));

@@ -29,7 +29,9 @@ jobs:
       - name: Verify release metadata and quality gates
         run: |
           npm run verify
-          npm run check:release -- --tag "$GITHUB_REF_NAME" --require-build
+          flags=()
+          if [[ "$GITHUB_REF_NAME" != *-* ]]; then flags+=(--official); fi
+          npm run check:release -- --tag "$GITHUB_REF_NAME" --require-build "${flags[@]}"
 
       - name: Create Release
         uses: softprops/action-gh-release@v2
@@ -50,3 +52,17 @@ jobs:
             LICENSES/babel-helpers.txt
           draft: false
           prerelease: ${{ contains(github.ref_name, '-') }}
+
+  directory:
+    needs: build
+    if: ${{ !contains(github.ref_name, '-') }}
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+      - name: Check public directory (allow indexing delay)
+        run: npm run check:directory -- --allow-pending

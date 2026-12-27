@@ -1,3 +1,4 @@
+import { mergeArticleStyles } from '../security/safeDom';
 /** A figure is flow content: inserting one inside a paragraph splits it on HTML reparse. */
 export function wrapImageCaption(image: HTMLImageElement, caption: string): void {
     const parent = image.parentElement;
@@ -16,12 +17,12 @@ export function wrapImageCaption(image: HTMLImageElement, caption: string): void
     if (!standalone) return;
 
     const figure = createEl('figure', { cls: 'mp-image-container' });
-    figure.setCssStyles({ margin: wiki ? '0 auto' : '1em auto', textAlign: 'center', display: 'block' });
+    mergeArticleStyles(figure, { margin: wiki ? '0 auto' : '1em auto', textAlign: 'center', display: 'block' });
     (paragraph ? parent : image).replaceWith(figure);
     figure.appendChild(image);
     if (caption) {
         const label = figure.createEl('figcaption', { cls: 'mp-image-caption' });
         label.textContent = caption;
-        label.setCssStyles({ textAlign: 'center', color: '#888', fontSize: '0.9em', marginTop: '6px', display: 'block' });
+        mergeArticleStyles(label, { textAlign: 'center', color: '#888', fontSize: '0.9em', marginTop: '6px', display: 'block' });
     }
 }

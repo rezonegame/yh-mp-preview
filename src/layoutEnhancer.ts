@@ -1,3 +1,4 @@
+import { setSafeInlineStyle } from './core/security/safeDom';
 import type { MPSettings } from './settings/settings';
 import { STANDARD_COMPONENT_IDS } from './core/components/standardComponents';
 import { safeHtmlToElement } from './core/security/safeDom';
@@ -396,7 +397,7 @@ function processTables(container: HTMLElement, settings: LayoutSettings): void {
         if (table.closest('.mp-table-wrapper')) return;
         const wrapper = createDiv();
         wrapper.className = 'mp-table-wrapper';
-        wrapper.setCssStyles({ cssText: 'width: 100%; overflow-x: auto; margin: 1em 0; -webkit-overflow-scrolling: touch;' });
+        setSafeInlineStyle(wrapper, 'width: 100%; overflow-x: auto; margin: 1em 0; -webkit-overflow-scrolling: touch;');
         table.parentNode?.insertBefore(wrapper, table);
         wrapper.appendChild(table);
     });

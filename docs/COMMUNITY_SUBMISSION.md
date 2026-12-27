@@ -1,6 +1,15 @@
 # Obsidian 官方目录提交记录
 
-## 当前状态（2026-12-26）
+## 当前状态（2026-12-27）
+
+2026-12-27 11:29 UTC，官方公开页 Current version 和 GitHub 最新稳定版均为 3.22.1，官方目录 JSON 中 ID 和仓库均匹配。未获取管理后台审核明细，不等于已实测客户端更新。
+
+### 正式版发布检查
+
+1. 在干净的候选分支执行 `npm ci`、`npm run build`、`npm run verify`。官方推荐规则覆盖 src、manifest.json 和 package.json。界面样式使用 CSS 类；文章导出必须保留的样式经属性白名单处理。
+2. 发布前运行 `npm run check:release -- --tag X.Y.Z --require-build --official`。在[管理页](https://community.obsidian.md/account/plugins/yh-mp-preview)选择 Review branch，对待发提交做预审，确认没有阻断错误。预审需要维护者登录；本地 lint 不等于官方审核。
+3. 仅授权发布后推送同一提交的纯数字标签。测试标签不参加商城核对。正式发布后 CI 自动读取公开目录与详情页，待同步会标为警告，网络或解析失败会单独报错，不重复发布。
+4. 等待收录后用 `npm run check:directory` 严格复查，未匹配会返回非零。需要时在管理页选择 Check for new releases，核对正式扫描结果并在商店搜索插件名。区分公开收录、后台审核与客户端实测。
 
 ### 3.22.1 正式发行与目录核对
 
