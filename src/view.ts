@@ -1,3 +1,5 @@
+import { finalProof } from './ui/finalProof';
+import { Tables } from './core/article/tablePresentation';
 import { previewFollow } from './ui/previewFollow';
 import type { Editor, MarkdownView } from 'obsidian';
 import { readSource, untilCancelled } from './core/render/outputRequest';
@@ -113,6 +115,10 @@ export class MPView extends ItemView {
         return VIEW_TYPE_MP;
     }
 
+    private tables=new Tables();
+    private outputIdentity(){
+        return JSON.stringify([this.currentFile?.path,this.currentFile?.stat?.mtime,this.editorView()?.editor.getValue(),this.settingsManager.getSettings(),this.previewEl.querySelector('.mp-content-section')?.outerHTML]);
+    }
     private follow?: ReturnType<typeof previewFollow>;
     private editorView() {
         const views=this.app.workspace?.getLeavesOfType?.('markdown').map(l=>l.view as MarkdownView)
@@ -430,6 +436,13 @@ export class MPView extends ItemView {
             text: '手机 375px',
             attr: { type: 'button', 'aria-pressed': 'false' },
         });
+        const proofButton=widthChoices.createEl('button',{attr:{title:'成稿检查','aria-label':'成稿检查'}});
+        setIcon(proofButton,'eye');
+        bindAsyncEvent(proofButton,'click',()=>this.withExport(async()=>{
+            const identity=this.outputIdentity(),signal=this.exportController.signal;
+            const result=await this.timedOutput(signal);
+            await finalProof(this.app,signal,result.root,result.text,result.sourceLabel,()=>identity===this.outputIdentity());
+        }));
         const widthHint = previewWidthBar.createSpan({
             cls: 'mp-preview-width-hint',
             text: '仅影响预览，不影响复制与导出',
@@ -494,6 +507,18 @@ export class MPView extends ItemView {
             event.preventDefault();
             const menu=new Menu();
             menu.addItem(i=>i.setTitle('定位原文').onClick(()=>locate(node)));
+            const table=this.tables.target(node);
+            const article=this.previewEl.querySelector('.mp-content-section');
+            if(table && article?.contains(table) && !this.isPreviewLocked && !this.gallery){
+                for(const [mode,name] of [['original','保留原表'],['scroll','横向滚动（微信可能不支持）'],['cards','纵向卡片']] as const){
+                    menu.addItem(i=>i.setTitle(name).onClick(()=>{
+                        if(!article.contains(table) || !this.tables.select(article,table,mode)){
+                            new Notice('表格重复、含合并或嵌套结构，或稿件已变化，保留原样。');return;
+                        }
+                        runAction(async()=>{await this.updatePreview();});
+                    }));
+                }
+            }
             menu.showAtMouseEvent(event);
         });
         this.previewEl.addEventListener('keydown',event=>{
@@ -758,6 +783,7 @@ export class MPView extends ItemView {
                 guard();
                 MPConverter.formatContent(staging,text,this.settingsManager,path);
                 this.applyPresentation(staging);
+            if(!this.tables.apply(staging))new Notice('表格内容已变化，已恢复原表。');
                 this.injectArticleChrome(staging);
             }
             const result = await CopyManager.prepareForExport(staging, {
@@ -765,7 +791,7 @@ export class MPView extends ItemView {
                 palette:this.getActiveWechatAppearance().palette,
             },{signal,progress,retries:1});
             guard();
-            return result;
+            return {...result,sourceLabel:path+(paused && usePreview?' · 暂停稿':' · 正文')};
         } finally { component.unload(); }
     }
 
@@ -1050,6 +1076,7 @@ export class MPView extends ItemView {
             this.cancelCopy();
             this.exportController.abort();
             this.renderedText = null;
+            this.tables=new Tables();
             this.sourceEditor = null;
             this.isEditMode = false;
             this.previewEl.contentEditable = 'false';
@@ -1262,6 +1289,7 @@ export class MPView extends ItemView {
             if(!lease.isCurrent() || this.currentFile?.path !== file.path) return false;
             MPConverter.formatContent(staging,content,this.settingsManager,file.path);
             this.applyPresentation(staging);
+            if(!this.tables.apply(staging))new Notice('表格内容已变化，已恢复原表。');
             this.injectArticleChrome(staging);
             if(!lease.isCurrent()) return false;
             this.renderComponent?.unload();

@@ -414,6 +414,23 @@
   font-size: 14px;
   text-align: center;
 }
+.mp-proof-host {
+  margin: auto;
+  max-width: 100%;
+  overflow: auto;
+  background: white;
+  color: #222;
+  overflow-wrap: anywhere;
+}
+.mp-proof-0 {
+  width: 320px;
+}
+.mp-proof-1 {
+  width: 375px;
+}
+.mp-proof-2 {
+  width: 414px;
+}
 
 /* src/styles/view/note-layout.css */
 .yh-mp-note-layout {
