@@ -1,3 +1,5 @@
+import {measurePages} from './core/render/pageMetrics';
+import {pagePreview,longChoice} from './ui/pagePreview';
 import { finalProof } from './ui/finalProof';
 import { Tables } from './core/article/tablePresentation';
 import { previewFollow } from './ui/previewFollow';
@@ -546,6 +548,7 @@ export class MPView extends ItemView {
             menu.addItem(item => item.setTitle('导出长图').setIcon('image').onClick(() => runAction(() => this.withExport(() => this.exportLongImage(exportButton)))));
             menu.addItem(item => item.setTitle('导出 HTML').setIcon('file-code').onClick(() => runAction(() => this.withExport(() => this.exportHtmlFragment(exportButton)))));
             menu.addItem(item => item.setTitle('导出分段图').setIcon('images').onClick(() => runAction(() => this.withExport(() => this.exportSegmentedImages(exportButton)))));
+            menu.addItem(item=>item.setTitle('智能分页…').setIcon('book-open').onClick(()=>runAction(()=>this.withExport(()=>this.smartPages()))));
             if (event.detail === 0) {
                 const bounds = exportButton.getBoundingClientRect();
                 menu.showAtPosition({ x: bounds.left, y: bounds.top });
@@ -955,6 +958,32 @@ export class MPView extends ItemView {
         });
     }
 
+    private async smartPages(){
+        const signal=this.exportController.signal;
+        const revision=()=>[this.previewEl.clientWidth,this.outputIdentity()].join(':');
+        const before=revision(),snap=await this.createExportSnapshot();
+        try{
+            const h=Math.round(snap.width*4/3);
+            const pages=await measurePages(snap.element,h,signal);
+            await pagePreview(this.app,signal,pages,()=>before===revision(),async page=>{
+                const height=page.end-page.start, padded=Math.max(height,h);
+                const scale=Math.min(2,Math.floor(Math.min(16384/snap.width,16384/padded,Math.sqrt(64000000/(snap.width*padded)))));
+                if(scale<1)throw Error('单页超出画布限制，请改用固定分段图');
+                const canvas=await this.renderExportCanvas(snap.element,snap.width,height,scale,page.start);
+                if(height===padded)return canvas;
+                const sheet=snap.element.ownerDocument.createElement('canvas');
+                sheet.width=canvas.width;sheet.height=padded*scale;
+                const ctx=sheet.getContext('2d');
+                if(!ctx)throw Error('无法创建分页画布');
+                ctx.fillStyle='#ffffff';ctx.fillRect(0,0,sheet.width,sheet.height);
+                ctx.fillStyle=snap.element.ownerDocument.defaultView!.getComputedStyle(snap.element).backgroundColor;
+                ctx.fillRect(0,0,sheet.width,sheet.height);ctx.drawImage(canvas,0,0);
+                canvas.width=canvas.height=0;
+                return sheet;
+            });
+        }finally{snap.cleanup();}
+    }
+
     private async exportLongImage(button: HTMLButtonElement): Promise<void> {
         const originalText = button.textContent || '导出长图';
         button.disabled = true;
@@ -975,6 +1004,11 @@ export class MPView extends ItemView {
             );
             if (!Number.isFinite(scale) || scale < 0.01) {
                 throw new Error('文章过长，无法生成单张长图，请改用“导出分段图”');
+            }
+            if(scale<1){
+                const choice=await longChoice(this.app,this.exportController.signal);
+                if(choice==='改用分段图'){cleanup();cleanup=undefined;button.setText(originalText);await this.exportSegmentedImages(button);return;}
+                if(choice!=='继续缩小')return;
             }
             const canvas = await this.renderExportCanvas(snapshot.element, snapshot.width, snapshot.height, scale);
             const link = createEl('a');

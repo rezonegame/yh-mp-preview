@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.26.0
+
+- Capture editor text for copy and export; offer a choice for divergent paused drafts.
+- Follow editor scrolling, locate unique source blocks and cycle through validation issues.
+- Inspect the prepared article in light, simulated dark and plain text modes. Choose per-table presentation.
+- Preview semantic page boundaries and retry partial downloads. Retain fixed segmentation and warn about very low long-image resolution.
+
 ## 3.22.2
 
 - Update DOMPurify to 3.5.2 to address dependency advisories.

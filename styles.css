@@ -431,6 +431,13 @@
 .mp-proof-2 {
   width: 414px;
 }
+.mp-page-sheet img {
+  display: block;
+  margin: auto;
+  max-width: 100%;
+  max-height: 60vh;
+  object-fit: contain;
+}
 
 /* src/styles/view/note-layout.css */
 .yh-mp-note-layout {
