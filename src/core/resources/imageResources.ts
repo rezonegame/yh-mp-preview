@@ -3,7 +3,7 @@ import { safeUrl } from '../security/safeDom';
 
 export interface ImageResponse { status: number; mime: string; bytes: ArrayBuffer }
 export type ImageLoader = (url: string, signal: AbortSignal) => Promise<ImageResponse>;
-export interface ResourceOptions { signal?: AbortSignal; timeoutMs?: number; concurrency?: number; maxImageBytes?: number; maxTotalBytes?: number; loader?: ImageLoader }
+export interface ResourceOptions { progress?: (done:number,total:number)=>void; retries?: number; signal?: AbortSignal; timeoutMs?: number; concurrency?: number; maxImageBytes?: number; maxTotalBytes?: number; loader?: ImageLoader }
 const rasterMime = /^image\/(?:png|jpe?g|gif|webp|avif|bmp|x-icon)$/i;
 
 const loadImage: ImageLoader = async (url, signal) => {
@@ -65,11 +65,29 @@ export async function embedArticleImages(root: HTMLElement, options: ResourceOpt
         cache.set(url,task); return task;
     };
     const images=Array.from(root.querySelectorAll('img'));
-    let index=0;
+    let index=0, done=0;
     const worker = async () => {
         while(index<images.length) {
             const image=images[index++];
-            try { const url=await get(image.src); if(controller.signal.aborted) throw new Error('操作已取消'); image.src=url;image.removeAttribute('srcset'); }
+            try {
+                const source = image.src;
+                let attempt = 0;
+                while (true) {
+                    const pending = get(source);
+                    try {
+                        const url = await pending;
+                        controller.signal.throwIfAborted();
+                        image.src=url;
+                        image.removeAttribute('srcset');
+                        options.progress?.(++done,images.length);
+                        break;
+                    } catch (failure) {
+                        if (controller.signal.aborted || attempt++ >= (options.retries ?? 0)
+                            || !(failure instanceof Error) || !/超时|HTTP 5|加载失败|网络|fetch/i.test(failure.message)) throw failure;
+                        if (cache.get(source) === pending) cache.delete(source);
+                    }
+                }
+            }
             catch(error) { abort(); throw new Error(`第 ${images.indexOf(image)+1} 张图片：${error instanceof Error ? error.message : '加载失败'}`); }
         }
     };

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pluginVersion": "3.22.2",
+  "pluginVersion": "3.23.0",
   "status": "baseline-known-gaps",
   "rules": {
     "displayFlex": {

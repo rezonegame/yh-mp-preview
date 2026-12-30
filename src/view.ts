@@ -1,3 +1,6 @@
+import type { Editor, MarkdownView } from 'obsidian';
+import { readSource, untilCancelled } from './core/render/outputRequest';
+import { choosePaused } from './ui/choosePaused';
 import { setSafeInlineStyle } from './core/security/safeDom';
 import { ItemView, WorkspaceLeaf, MarkdownRenderer, TFile, setIcon, Notice, Modal, Component, Menu } from 'obsidian';
 import { replaceWithSafeHtml } from './core/security/safeDom';
@@ -38,7 +41,7 @@ export class MPView extends ItemView {
     private isPhonePreview: boolean = false;
     private readonly session = new PreviewSession();
     private renderComponent: Component | null = null;
-    private readonly exportController = new AbortController();
+    private exportController = new AbortController();
     private copyRequest: AbortController | null = null;
     private copyFeedbackTimer: number | null = null;
     private get trialTemplateId(): string | null { return this.session.trialTemplateId; }
@@ -484,9 +487,9 @@ export class MPView extends ItemView {
         });
         exportButton.addEventListener('click', (event) => {
             const menu = new Menu();
-            menu.addItem(item => item.setTitle('导出长图').setIcon('image').onClick(() => runAction(() => this.exportLongImage(exportButton))));
-            menu.addItem(item => item.setTitle('导出 HTML').setIcon('file-code').onClick(() => runAction(() => this.exportHtmlFragment(exportButton))));
-            menu.addItem(item => item.setTitle('导出分段图').setIcon('images').onClick(() => runAction(() => this.exportSegmentedImages(exportButton))));
+            menu.addItem(item => item.setTitle('导出长图').setIcon('image').onClick(() => runAction(() => this.withExport(() => this.exportLongImage(exportButton)))));
+            menu.addItem(item => item.setTitle('导出 HTML').setIcon('file-code').onClick(() => runAction(() => this.withExport(() => this.exportHtmlFragment(exportButton)))));
+            menu.addItem(item => item.setTitle('导出分段图').setIcon('images').onClick(() => runAction(() => this.withExport(() => this.exportSegmentedImages(exportButton)))));
             if (event.detail === 0) {
                 const bounds = exportButton.getBoundingClientRect();
                 menu.showAtPosition({ x: bounds.left, y: bounds.top });
@@ -495,11 +498,6 @@ export class MPView extends ItemView {
 
         bindAsyncEvent(this.copyButton,'click', async () => {
             if (this.previewEl) {
-                const validation = this.refreshValidationReport();
-                if (validation?.errors) {
-                    new Notice(`发现 ${validation.errors} 项阻断问题，请先在“检查”区域处理`);
-                    return;
-                }
                 this.cancelCopy();
                 const request = new AbortController();
                 this.copyRequest = request;
@@ -507,13 +505,9 @@ export class MPView extends ItemView {
                 this.copyButton.setText('复制中...');
 
                 try {
-                    const copySettings = this.settingsManager.getSettings();
-                    const themeId = this.getActiveWechatTemplateId();
-                    const validation = await CopyManager.copyToClipboard(this.previewEl, {
-                        themeId,
-                        recipeId: copySettings.v3.selectedRecipeId,
-                        palette: this.getActiveWechatAppearance().palette,
-                    }, {signal:request.signal});
+                    const validation = await CopyManager.copyToClipboard(signal => this.timedOutput(signal,(done,total)=>{
+                        if (!signal.aborted) this.copyButton.setText('准备图片 '+done+'/'+total);
+                    }), {}, {signal:request.signal});
                     if (request.signal.aborted) return;
                     this.copyButton.setText(validation.warnings > 0
                         ? `复制成功（${validation.warnings} 项兼容性提示）`
@@ -527,7 +521,7 @@ export class MPView extends ItemView {
                         this.copyRequest = null;
                         this.copyFeedbackTimer = window.setTimeout(() => {
                             this.copyFeedbackTimer = null;
-                            this.copyButton.disabled = !this.currentFile || !!this.validationReport?.errors;
+                            this.copyButton.disabled = !this.currentFile;
                             this.copyButton.setText('Pub 复制');
                         }, 2000);
                     }
@@ -535,6 +529,26 @@ export class MPView extends ItemView {
             }
         });
 
+        this.registerEvent(this.app.workspace.on('active-leaf-change', leaf => {
+            const view = leaf?.view as MarkdownView | undefined;
+            if (view?.getViewType() === 'markdown' && view.file === this.currentFile) this.sourceEditor = view.editor;
+        }));
+        this.registerEvent(this.app.workspace.on('editor-change', (editor, info) => {
+            if (info.file && info.file === this.currentFile) {
+                this.onFileModify(info.file);
+            }
+        }));
+        this.registerEvent(this.app.vault.on('delete', file => {
+            if (file === this.currentFile) runAction(() => this.onFileOpen(null));
+        }));
+        this.registerEvent(this.app.vault.on('rename', file => {
+            if (file instanceof TFile && file === this.currentFile) {
+                this.cancelCopy();
+                this.exportController.abort();
+                this.renderedText=null;
+                this.onFileModify(file);
+            }
+        }));
         // 监听文档变化
         this.registerEvent(
             this.app.workspace.on('file-open', file => { runAction(() => this.onFileOpen(file)); })
@@ -598,7 +612,7 @@ export class MPView extends ItemView {
             palette: this.getActiveWechatAppearance().palette,
         }).validation;
         this.renderValidationReport();
-        this.copyButton.disabled = this.validationReport.errors > 0;
+        this.copyButton.disabled = this.validationReport.errors > 0 && !this.isPreviewLocked;
         return this.validationReport;
     }
 
@@ -663,14 +677,88 @@ export class MPView extends ItemView {
      * Creates an unconstrained copy of the article. The live preview is a
      * scroll container, so capturing it directly only includes its viewport.
      */
+    private sourceEditor: Editor | null = null;
+    private renderedText: string | null = null;
+    private exporting = false;
+
+    private async prepareOutput(signal: AbortSignal, progress?: (done:number,total:number)=>void) {
+        const file = this.currentFile;
+        if (!file || file.extension !== 'md') throw new Error('请先选择 Markdown 笔记');
+        if (this.gallery || this.trialTemplateId) throw new Error('请先确认或取消主题试用');
+        const path = file.path;
+        const settings = this.settingsManager.getSettings();
+        const stamp = JSON.stringify(settings);
+        const header = this.session.headerEnabled, footer = this.session.footerEnabled;
+        const guard = () => {
+            signal.throwIfAborted();
+            if (file !== this.currentFile || path !== file.path || this.gallery ||
+                stamp !== JSON.stringify(this.settingsManager.getSettings()) ||
+                header !== this.session.headerEnabled || footer !== this.session.footerEnabled) {
+                throw new Error('来源或排版已变更，请重新操作');
+            }
+        };
+        const paused = this.isPreviewLocked;
+        const clone = this.previewEl.querySelector<HTMLElement>('.mp-content-section')?.cloneNode(true) as HTMLElement | undefined;
+        const previous = this.renderedText;
+        const text = await untilCancelled(readSource(this.app,file,this.sourceEditor),signal);
+        guard();
+        let usePreview = !!clone && text === previous;
+        if (paused && !usePreview && clone) {
+            usePreview = await choosePaused(this.app,signal);
+            guard();
+        }
+        const component = new Component();
+        component.load();
+        try {
+            const staging = this.previewEl.ownerDocument.createElement('div');
+            if (usePreview && clone) staging.appendChild(clone);
+            else {
+                await untilCancelled(MarkdownRenderer.render(this.app,text,staging,path,component),signal);
+                guard();
+                MPConverter.formatContent(staging,text,this.settingsManager,path);
+                this.applyPresentation(staging);
+                this.injectArticleChrome(staging);
+            }
+            const result = await CopyManager.prepareForExport(staging, {
+                themeId:settings.templateId, recipeId:settings.v3.selectedRecipeId,
+                palette:this.getActiveWechatAppearance().palette,
+            },{signal,progress,retries:1});
+            guard();
+            return result;
+        } finally { component.unload(); }
+    }
+
+    private async withExport(action:()=>Promise<void>): Promise<void> {
+        if (this.exporting) { new Notice('已有导出任务进行中'); return; }
+        this.exporting = true;
+        this.exportController = new AbortController();
+        try { await action(); } finally { this.exporting=false; }
+    }
+
+    private async timedOutput(parent:AbortSignal, progress?: (done:number,total:number)=>void) {
+        const controller = new AbortController();
+        const abort = () => controller.abort();
+        if (parent.aborted) abort();
+        parent.addEventListener('abort',abort,{once:true});
+        const timer = window.setTimeout(abort,60000);
+        try {
+            return await this.prepareOutput(controller.signal,progress);
+        } catch (error) {
+            if (controller.signal.aborted && !parent.aborted) throw new Error('准备文章超时，请重试');
+            throw error;
+        } finally {
+            window.clearTimeout(timer);
+            parent.removeEventListener('abort',abort);
+        }
+    }
+
     private async createExportSnapshot(): Promise<{
         element: HTMLElement;
         width: number;
         height: number;
         cleanup: () => void;
     }> {
-        const content = this.previewEl.querySelector<HTMLElement>('.mp-content-section');
-        if (!content) throw new Error('Preview content is not available');
+
 
         // The phone-width switch is viewport-only. Export at the adaptive width
         // that this pane would use without the switch.
@@ -701,11 +789,11 @@ export class MPView extends ItemView {
 
         const cleanup = () => snapshotHost.remove();
         try {
-            const snapshot = (await CopyManager.prepareForExport(content, {
-                themeId:this.getActiveWechatTemplateId(), recipeId:this.settingsManager.getSettings().v3.selectedRecipeId,
-                palette:this.getActiveWechatAppearance().palette,
-            },{signal:this.exportController.signal})).root;
-            const computed = exportWindow.getComputedStyle(content);
+            const snapshot = (await this.timedOutput(this.exportController.signal)).root;
+            this.exportController.signal.throwIfAborted();
+            snapshotHost.appendChild(snapshot);
+            exportDocument.body.appendChild(snapshotHost);
+            const computed = exportWindow.getComputedStyle(snapshot);
             snapshot.setCssStyles({ cssText: snapshot.style.cssText + (`;${[
                 `width: ${width}px`,
                 'max-width: none',
@@ -720,9 +808,6 @@ export class MPView extends ItemView {
                 `color: ${computed.color}`,
                 ...(this.getActiveWechatAppearance().template.reading ? [] : ['background: #ffffff']),
             ].join(';')};`) });
-            snapshotHost.appendChild(snapshot);
-            exportDocument.body.appendChild(snapshotHost);
-
             const imageResults = await Promise.all(Array.from(snapshot.querySelectorAll('img')).map((image) => this.waitForExportImage(image)));
             const failedImages = imageResults.filter((loaded) => !loaded).length;
             if (failedImages > 0) {
@@ -846,18 +931,10 @@ export class MPView extends ItemView {
     }
 
     private async exportHtmlFragment(button: HTMLButtonElement): Promise<void> {
-        const contentSection = this.previewEl.querySelector<HTMLElement>('.mp-content-section');
-        if (!contentSection) return;
         const originalText = button.textContent || '导出 HTML';
         button.disabled = true;
         try {
-            const settings = this.settingsManager.getSettings();
-            const themeId = this.getActiveWechatTemplateId();
-            const prepared = await CopyManager.prepareForExport(contentSection, {
-                themeId,
-                recipeId: settings.v3.selectedRecipeId,
-                palette: this.getActiveWechatAppearance().palette,
-            },{signal:this.exportController.signal});
+            const prepared = await this.timedOutput(this.exportController.signal);
             if (prepared.validation.errors > 0) {
                 new Notice(`存在 ${prepared.validation.errors} 项阻断问题，无法导出 HTML`);
                 return;
@@ -930,6 +1007,9 @@ export class MPView extends ItemView {
         this.previewEl.removeAttribute('aria-busy');
         if (this.currentFile?.path !== file?.path) {
             this.cancelCopy();
+            this.exportController.abort();
+            this.renderedText = null;
+            this.sourceEditor = null;
             this.isEditMode = false;
             this.previewEl.contentEditable = 'false';
             this.previewEl.classList.remove('mp-edit-mode');
@@ -940,6 +1020,8 @@ export class MPView extends ItemView {
         }
         if(this.currentFile?.path !== file?.path) { this.session.headerEnabled=false;this.session.footerEnabled=false; }
         this.currentFile = file;
+        const active = this.app.workspace?.activeLeaf?.view as MarkdownView | undefined;
+        if (active?.getViewType() === 'markdown' && active.file === file) this.sourceEditor=active.editor;
         if (!file || file.extension !== 'md') {
             this.previewEl.empty();
             this.previewEl.createDiv({
@@ -964,6 +1046,7 @@ export class MPView extends ItemView {
             this.previewEl.removeAttribute('aria-busy');
         }
         this.isPreviewLocked = pause;
+        if (pause && this.currentFile && !this.copyRequest) this.copyButton.disabled=false;
         setIcon(this.lockButton, pause ? 'lock' : 'unlock');
         this.lockButton.setAttribute('aria-pressed', String(pause));
         const label = pause ? '已暂停实时预览，点击恢复' : '实时预览中，点击暂停';
@@ -1103,7 +1186,10 @@ export class MPView extends ItemView {
     }
 
     onFileModify(file: TFile): void {
-        if (file !== this.currentFile || this.isPreviewLocked) return;
+        if (file !== this.currentFile) return;
+        if (!this.copyRequest) this.copyButton.disabled=false;
+        if (this.isPreviewLocked) return;
+        this.session.invalidate();
         this.clearPendingRefresh();
         const timer = window.setTimeout(() => {
             runAction(async () => {
@@ -1129,7 +1215,7 @@ export class MPView extends ItemView {
         let committed=false;
         this.previewEl.setAttribute('aria-busy','true');
         try {
-            const content=await this.app.vault.cachedRead(file);
+            const content=await readSource(this.app,file,this.sourceEditor);
             if(!lease.isCurrent()) return false;
             await MarkdownRenderer.render(this.app,content,staging,file.path,component);
             if(!lease.isCurrent() || this.currentFile?.path !== file.path) return false;
@@ -1139,6 +1225,7 @@ export class MPView extends ItemView {
             if(!lease.isCurrent()) return false;
             this.renderComponent?.unload();
             this.previewEl.replaceChildren(...Array.from(staging.childNodes));
+            this.renderedText = content;
             this.renderComponent=component; committed=true;
             this.refreshValidationReport();
             window.requestAnimationFrame(() => {
