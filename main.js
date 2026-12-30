@@ -8493,6 +8493,156 @@ __export(main_exports, {
 module.exports = __toCommonJS(main_exports);
 var import_obsidian24 = require("obsidian");
 
+// src/core/render/blockMap.ts
+function blockMap(source, article) {
+  const index = /* @__PURE__ */ new Map();
+  const normalize = (s) => s.trim().replace(/\s+/g, " ");
+  let fence = "";
+  source.split("\n").forEach((s, line) => {
+    var _a;
+    const marker2 = (_a = s.trim().match(/^(\x60{3,}|~{3,})/)) == null ? void 0 : _a[1];
+    if (marker2) {
+      if (!fence) fence = marker2;
+      else if (marker2.startsWith(fence)) fence = "";
+      return;
+    }
+    if (fence) return;
+    const key = normalize(s.replace(/^\s*(?:#{1,6}|>|[-*+]|\d+\.)\s+/, ""));
+    if (key) index.set(key, index.has(key) ? -1 : line);
+  });
+  const blocks = Array.from(article.querySelectorAll("p,h1,h2,h3,h4,h5,h6,li,td,pre")).filter((el) => !el.closest(".internal-embed, .callout") && !el.querySelector("p,li"));
+  const keys = blocks.map((el) => {
+    var _a;
+    return normalize((_a = el.textContent) != null ? _a : "");
+  });
+  const unique = new Set(keys);
+  const duplicate = /* @__PURE__ */ new Set();
+  let last = -1;
+  for (const key of keys) if (!unique.delete(key)) duplicate.add(key);
+  return blocks.flatMap((el, i) => {
+    var _a;
+    const key = keys[i];
+    const line = (_a = index.get(key)) != null ? _a : -1;
+    if (line <= last || duplicate.has(key) || el.matches("td,pre")) return [];
+    last = line;
+    return [{ el, line }];
+  });
+}
+function interpolate(points, x) {
+  var _a, _b;
+  for (let i = 1; i < points.length; i++) {
+    const [a, b] = points[i - 1], [c, d] = points[i];
+    if (x <= c && c > a) return b + (d - b) * Math.max(0, (x - a) / (c - a));
+  }
+  return (_b = (_a = points.at(-1)) == null ? void 0 : _a[1]) != null ? _b : 0;
+}
+
+// src/ui/previewFollow.ts
+function previewFollow(preview, source, revision) {
+  const win = preview.ownerDocument.defaultView;
+  let mode = 1, manual = false, composing = false, frame = 0;
+  let target = null;
+  let map = [];
+  const controller = new win.AbortController();
+  const opts = { signal: controller.signal, passive: true };
+  function sync(reverse = false, cursor = false) {
+    if (!mode || composing || manual !== reverse || reverse && mode !== 2) return;
+    win.cancelAnimationFrame(frame);
+    frame = win.requestAnimationFrame(() => {
+      var _a;
+      const view = source(), text2 = revision();
+      if (!mode || composing || manual !== reverse || !view || text2 === null || !preview.clientHeight || !view.containerEl.clientHeight) return;
+      const editor = view.editor;
+      if (editor.getValue() !== text2) return;
+      const scroller = (_a = view.containerEl.querySelector(".cm-scroller")) != null ? _a : view.containerEl;
+      const info = { height: scroller.scrollHeight, clientHeight: scroller.clientHeight, ...editor.getScrollInfo() };
+      const max = info.height - info.clientHeight, end = preview.scrollHeight - preview.clientHeight;
+      if (max <= 0 || end <= 0) return;
+      const cm = editor.cm;
+      const position = (line) => cm ? cm.lineBlockAt(cm.state.doc.line(line + 1).from).top : info.height * line / editor.lineCount();
+      const origin = preview.getBoundingClientRect().top - preview.scrollTop;
+      const points = [[0, 0]];
+      for (const { el, line } of map) {
+        if (!el.isConnected) continue;
+        const a = position(line), b = el.getBoundingClientRect().top - origin;
+        if (a < max && b < end && a > points.at(-1)[0] && b > points.at(-1)[1]) points.push([a, b]);
+      }
+      points.push([max, end]);
+      if (reverse) {
+        const y = interpolate(points.map(([a, b]) => [b, a]), preview.scrollTop);
+        if (Math.abs(info.top - y) > 1) editor.scrollTo(null, y);
+      } else {
+        let y = interpolate(points, info.top);
+        if (cursor) {
+          const pos = position(editor.getCursor().line);
+          if (pos >= info.top && pos < info.top + info.clientHeight) y = Math.max(0, Math.min(end, interpolate(points, pos) - (pos - info.top) * preview.clientHeight / info.clientHeight));
+        }
+        if (Math.abs(preview.scrollTop - y) > 1) preview.scrollTop = y;
+      }
+    });
+  }
+  const forward = () => sync();
+  const resize = new win.ResizeObserver(forward);
+  resize.observe(preview);
+  function bind() {
+    var _a, _b, _c;
+    const next = (_b = (_a = source()) == null ? void 0 : _a.containerEl) != null ? _b : null;
+    if (target !== next) {
+      target == null ? void 0 : target.removeEventListener("scroll", forward, true);
+      target = next;
+      target == null ? void 0 : target.addEventListener("scroll", forward, { ...opts, capture: true });
+      composing = false;
+    }
+    const article = preview.querySelector(".mp-content-section");
+    resize.disconnect();
+    resize.observe(preview);
+    if (article) resize.observe(article);
+    map = article ? blockMap((_c = revision()) != null ? _c : "", article) : [];
+    sync(false, true);
+    return Boolean(mode && !manual && target && revision() !== null);
+  }
+  for (const event of ["wheel", "touchstart", "pointerdown", "keydown"]) {
+    preview.addEventListener(event, () => {
+      manual = true;
+    }, opts);
+    preview.ownerDocument.addEventListener(event, (e) => {
+      if (target == null ? void 0 : target.contains(e.target)) manual = false;
+    }, { ...opts, capture: true });
+  }
+  for (const event of ["compositionstart", "compositionend"]) {
+    preview.ownerDocument.addEventListener(event, (e) => {
+      if (target == null ? void 0 : target.contains(e.target)) composing = event === "compositionstart";
+    }, opts);
+  }
+  preview.addEventListener("scroll", () => sync(true), opts);
+  return {
+    bind,
+    input() {
+      manual = false;
+    },
+    set(n) {
+      mode = n;
+      manual = false;
+      bind();
+    },
+    locate(node) {
+      const view = source(), hit = map.find((row) => row.el.contains(node));
+      if (!view || !hit || revision() !== view.editor.getValue()) return false;
+      const pos = { line: hit.line, ch: 0 };
+      view.editor.setCursor(pos);
+      view.editor.scrollIntoView({ from: pos, to: pos }, true);
+      return true;
+    },
+    close() {
+      controller.abort();
+      resize.disconnect();
+      win.cancelAnimationFrame(frame);
+      map = [];
+      target = null;
+    }
+  };
+}
+
 // src/core/render/outputRequest.ts
 async function readSource(app, file, preferred) {
   var _a, _b, _c, _d, _e;
@@ -11173,6 +11323,16 @@ function renderPreviewValidation(panel, report) {
     const item = list.createEl("li", { cls: `is-${issue.severity}` });
     const locations = item.createEl("details");
     locations.createEl("summary", { text: `${issue.severity === "error" ? "\u963B\u65AD" : "\u63D0\u793A"} \xB7 ${issue.message}${group.length > 1 ? ` \xD7 ${group.length}` : ""}` });
+    if (issue.block !== void 0) {
+      let next = 0;
+      const button = locations.createEl("button", { text: group.length > 1 ? "\u5B9A\u4F4D\u4E0B\u4E00\u5904" : "\u5B9A\u4F4D\u9884\u89C8" });
+      button.dataset.issue = String(report.issues.indexOf(issue));
+      button.addEventListener("click", () => {
+        button.dataset.issue = String(report.issues.indexOf(group[next]));
+        next = (next + 1) % group.length;
+      });
+      button.title = issue.severity === "error" ? "\u68C0\u67E5\u5E76\u79FB\u9664\u4E0D\u652F\u6301\u7684\u5185\u5BB9" : "\u8BF7\u5728\u5FAE\u4FE1\u624B\u673A\u9884\u89C8\u4E2D\u6838\u5BF9\u8BE5\u5904";
+    }
     const paths = locations.createEl("ul");
     for (const entry of group) paths.createEl("li", { text: entry.path });
   }
@@ -12151,7 +12311,11 @@ function validateWechatHtml(root) {
   var _a;
   const issues = [];
   const add = (severity, code, message, element) => {
-    issues.push({ severity, code, message, path: pathFor(element) });
+    var _a2;
+    let block = element;
+    while (block !== root && block.parentElement && block.parentElement !== root) block = block.parentElement;
+    const position = Array.prototype.indexOf.call(root.children, block);
+    issues.push({ severity, code, message, path: pathFor(element), block: position, excerpt: (_a2 = block.textContent) == null ? void 0 : _a2.trim() });
   };
   if (root.getAttribute("data-mp-reading-background") === "custom") {
     const channels = (value) => {
@@ -16296,16 +16460,27 @@ var MPView = class extends import_obsidian10.ItemView {
   getViewType() {
     return VIEW_TYPE_MP;
   }
+  editorView() {
+    var _a, _b, _c, _d, _e, _f, _g;
+    const views = (_c = (_b = (_a = this.app.workspace) == null ? void 0 : _a.getLeavesOfType) == null ? void 0 : _b.call(_a, "markdown").map((l) => l.view).filter((v) => this.currentFile && v.file === this.currentFile && v.editor)) != null ? _c : [];
+    const active = (_e = (_d = this.app.workspace) == null ? void 0 : _d.getActiveFile) == null ? void 0 : _e.call(_d);
+    return (_g = (_f = views.find((v) => v.editor === this.sourceEditor)) != null ? _f : views.find((v) => {
+      var _a2;
+      return active === v.file && ((_a2 = v.containerEl) == null ? void 0 : _a2.contains(v.containerEl.ownerDocument.activeElement));
+    })) != null ? _g : views[0];
+  }
   async onClose() {
-    var _a, _b, _c;
-    (_a = this.gallery) == null ? void 0 : _a.invalidate();
-    (_b = this.galleryObserver) == null ? void 0 : _b.disconnect();
+    var _a, _b, _c, _d;
+    (_a = this.follow) == null ? void 0 : _a.close();
+    this.follow = void 0;
+    (_b = this.gallery) == null ? void 0 : _b.invalidate();
+    (_c = this.galleryObserver) == null ? void 0 : _c.disconnect();
     this.galleryObserver = null;
     this.session.close();
     this.exportController.abort();
     this.clearPendingRefresh();
     this.cancelCopy();
-    (_c = this.renderComponent) == null ? void 0 : _c.unload();
+    (_d = this.renderComponent) == null ? void 0 : _d.unload();
     this.renderComponent = null;
   }
   applyPresentation(host, themeId = this.getActiveWechatTemplateId(), override, recipeId) {
@@ -16600,6 +16775,32 @@ var MPView = class extends import_obsidian10.ItemView {
         await handleImageAltEdit(this.app, this.currentFile, target);
       }
     });
+    this.follow = previewFollow(this.previewEl, () => this.editorView(), () => this.isEditMode || this.isPreviewLocked || this.gallery ? null : this.renderedText);
+    const followMode = secondaryRow.createEl("select", { attr: { "aria-label": "\u9884\u89C8\u8054\u52A8" } });
+    for (const text2 of ["\u5173\u95ED\u8054\u52A8", "\u7F16\u8F91\u8DDF\u968F", "\u53CC\u5411\u8054\u52A8"]) followMode.createEl("option", { text: text2 });
+    followMode.selectedIndex = 1;
+    followMode.onchange = () => {
+      var _a2;
+      return (_a2 = this.follow) == null ? void 0 : _a2.set(followMode.selectedIndex);
+    };
+    this.previewEl.tabIndex = 0;
+    const locate = (node) => {
+      var _a2;
+      if (!((_a2 = this.follow) == null ? void 0 : _a2.locate(node))) new import_obsidian10.Notice("\u65E0\u6CD5\u552F\u4E00\u5339\u914D\u5F53\u524D\u539F\u6587\uFF0C\u8BF7\u5728\u9884\u89C8\u4E2D\u6838\u5BF9\u6240\u5728\u7AE0\u8282\u3002");
+    };
+    this.previewEl.addEventListener("contextmenu", (event) => {
+      var _a2;
+      const node = event.target;
+      if (this.isEditMode || node.closest("a,img,input,button") || !((_a2 = this.previewEl.ownerDocument.getSelection()) == null ? void 0 : _a2.isCollapsed)) return;
+      event.preventDefault();
+      const menu = new import_obsidian10.Menu();
+      menu.addItem((i) => i.setTitle("\u5B9A\u4F4D\u539F\u6587").onClick(() => locate(node)));
+      menu.showAtMouseEvent(event);
+    });
+    this.previewEl.addEventListener("keydown", (event) => {
+      var _a2, _b;
+      if (event.altKey && event.key === "Enter") locate((_b = (_a2 = this.previewEl.ownerDocument.getSelection()) == null ? void 0 : _a2.anchorNode) != null ? _b : event.target);
+    });
     const bottomBar = container.createDiv({ cls: "mp-bottom-bar" });
     const primaryRow = bottomBar.createDiv({ cls: "mp-controls-group mp-primary-row" });
     this.copyButton = primaryRow.createEl("button", {
@@ -16650,11 +16851,18 @@ var MPView = class extends import_obsidian10.ItemView {
       }
     });
     this.registerEvent(this.app.workspace.on("active-leaf-change", (leaf) => {
+      var _a2;
       const view = leaf == null ? void 0 : leaf.view;
-      if ((view == null ? void 0 : view.getViewType()) === "markdown" && view.file === this.currentFile) this.sourceEditor = view.editor;
+      if ((view == null ? void 0 : view.getViewType()) === "markdown" && view.file === this.currentFile) {
+        this.sourceEditor = view.editor;
+        (_a2 = this.follow) == null ? void 0 : _a2.bind();
+      }
     }));
     this.registerEvent(this.app.workspace.on("editor-change", (editor, info) => {
+      var _a2;
       if (info.file && info.file === this.currentFile) {
+        this.sourceEditor = editor;
+        (_a2 = this.follow) == null ? void 0 : _a2.input();
         this.onFileModify(info.file);
       }
     }));
@@ -16730,6 +16938,20 @@ var MPView = class extends import_obsidian10.ItemView {
   }
   renderValidationReport() {
     renderPreviewValidation(this.validationPanel, this.validationReport);
+    this.validationPanel.onclick = (e) => {
+      var _a, _b, _c, _d;
+      const id = (_a = e.target.closest("button")) == null ? void 0 : _a.dataset.issue;
+      if (!id) return;
+      const issue = (_b = this.validationReport) == null ? void 0 : _b.issues[Number(id)];
+      const article = this.previewEl.querySelector(".mp-content-section");
+      const el = article == null ? void 0 : article.children[(_c = issue == null ? void 0 : issue.block) != null ? _c : -1];
+      if (!el || ((_d = el.textContent) == null ? void 0 : _d.trim()) !== (issue == null ? void 0 : issue.excerpt)) {
+        new import_obsidian10.Notice("\u8BE5\u63D0\u793A\u6D89\u53CA\u6574\u4F53\u6216\u8F6C\u6362\u540E\u7684\u7ED3\u6784\uFF0C\u65E0\u6CD5\u7CBE\u786E\u5B9A\u4F4D\u3002");
+        return;
+      }
+      el.scrollIntoView({ block: "center" });
+      el.animate([{ opacity: 0.4 }, { opacity: 1 }], 450);
+    };
   }
   async saveCurrentSnapshot() {
     var _a;
@@ -17083,7 +17305,7 @@ var MPView = class extends import_obsidian10.ItemView {
     }
   }
   async onFileOpen(file) {
-    var _a, _b, _c, _d, _e, _f, _g;
+    var _a, _b, _c, _d, _e, _f;
     if (file && file.path === ((_a = this.currentFile) == null ? void 0 : _a.path) && this.isPreviewLocked) return;
     this.clearPendingRefresh();
     (_b = this.gallery) == null ? void 0 : _b.invalidate();
@@ -17108,8 +17330,8 @@ var MPView = class extends import_obsidian10.ItemView {
       this.session.footerEnabled = false;
     }
     this.currentFile = file;
-    const active = (_g = (_f = this.app.workspace) == null ? void 0 : _f.activeLeaf) == null ? void 0 : _g.view;
-    if ((active == null ? void 0 : active.getViewType()) === "markdown" && active.file === file) this.sourceEditor = active.editor;
+    const active = this.editorView();
+    if (((_f = active == null ? void 0 : active.getViewType) == null ? void 0 : _f.call(active)) === "markdown" && active.file === file) this.sourceEditor = active.editor;
     if (!file || file.extension !== "md") {
       this.previewEl.empty();
       this.previewEl.createDiv({
@@ -17283,7 +17505,8 @@ var MPView = class extends import_obsidian10.ItemView {
       committed = true;
       this.refreshValidationReport();
       window.requestAnimationFrame(() => {
-        if (!lease.isCurrent()) return;
+        var _a2;
+        if (!lease.isCurrent() || ((_a2 = this.follow) == null ? void 0 : _a2.bind())) return;
         this.previewEl.scrollTop = isAtBottom ? this.previewEl.scrollHeight : scrollRatio * this.previewEl.scrollHeight;
       });
       return true;

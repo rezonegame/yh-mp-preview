@@ -91,6 +91,16 @@ export function renderPreviewValidation(panel: HTMLElement, report: ValidationRe
         const item = list.createEl('li', { cls: `is-${issue.severity}` });
         const locations = item.createEl('details');
         locations.createEl('summary', { text: `${issue.severity === 'error' ? '阻断' : '提示'} · ${issue.message}${group.length > 1 ? ` × ${group.length}` : ''}` });
+        if(issue.block!==undefined){
+            let next=0;
+            const button=locations.createEl('button',{text:group.length>1?'定位下一处':'定位预览'});
+            button.dataset.issue=String(report.issues.indexOf(issue));
+            button.addEventListener('click',()=>{
+                button.dataset.issue=String(report.issues.indexOf(group[next]));
+                next=(next+1)%group.length;
+            });
+            button.title=issue.severity==='error'?'检查并移除不支持的内容':'请在微信手机预览中核对该处';
+        }
         const paths = locations.createEl('ul');
         for (const entry of group) paths.createEl('li', { text: entry.path });
     }

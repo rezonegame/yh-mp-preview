@@ -5,6 +5,8 @@ export interface ValidationIssue {
     code: string;
     message: string;
     path: string;
+    block?: number;
+    excerpt?: string;
 }
 
 export interface ValidationReport {
@@ -36,7 +38,10 @@ function pathFor(element: Element): string {
 export function validateWechatHtml(root: HTMLElement): ValidationReport {
     const issues: ValidationIssue[] = [];
     const add = (severity: ValidationSeverity, code: string, message: string, element: Element): void => {
-        issues.push({ severity, code, message, path: pathFor(element) });
+        let block=element;
+        while(block!==root && block.parentElement && block.parentElement!==root)block=block.parentElement;
+        const position=Array.prototype.indexOf.call(root.children,block) as number;
+        issues.push({ severity, code, message, path: pathFor(element),block:position,excerpt:block.textContent?.trim() });
     };
 
     if(root.getAttribute('data-mp-reading-background')==='custom'){

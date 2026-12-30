@@ -1,3 +1,4 @@
+import { previewFollow } from './ui/previewFollow';
 import type { Editor, MarkdownView } from 'obsidian';
 import { readSource, untilCancelled } from './core/render/outputRequest';
 import { choosePaused } from './ui/choosePaused';
@@ -112,7 +113,15 @@ export class MPView extends ItemView {
         return VIEW_TYPE_MP;
     }
 
+    private follow?: ReturnType<typeof previewFollow>;
+    private editorView() {
+        const views=this.app.workspace?.getLeavesOfType?.('markdown').map(l=>l.view as MarkdownView)
+            .filter(v=>this.currentFile && v.file===this.currentFile && v.editor)??[];
+        const active=this.app.workspace?.getActiveFile?.();
+        return views.find(v=>v.editor===this.sourceEditor) ?? views.find(v=>active===v.file && v.containerEl?.contains(v.containerEl.ownerDocument.activeElement)) ?? views[0];
+    }
     async onClose(): Promise<void> {
+        this.follow?.close();this.follow=undefined;
         this.gallery?.invalidate(); this.galleryObserver?.disconnect(); this.galleryObserver = null;
         this.session.close(); this.exportController.abort();
         this.clearPendingRefresh();
@@ -469,6 +478,28 @@ export class MPView extends ItemView {
         });
 
 
+        this.follow=previewFollow(this.previewEl,()=>this.editorView(),()=>
+            this.isEditMode || this.isPreviewLocked || this.gallery ? null : this.renderedText);
+        const followMode=secondaryRow.createEl('select',{attr:{'aria-label':'预览联动'}});
+        for(const text of ['关闭联动','编辑跟随','双向联动'])followMode.createEl('option',{text});
+        followMode.selectedIndex=1;
+        followMode.onchange=()=>this.follow?.set(followMode.selectedIndex);
+        this.previewEl.tabIndex=0;
+        const locate=(node:Node)=>{
+            if(!this.follow?.locate(node))new Notice('无法唯一匹配当前原文，请在预览中核对所在章节。');
+        };
+        this.previewEl.addEventListener('contextmenu',event=>{
+            const node=event.target as HTMLElement;
+            if(this.isEditMode || node.closest('a,img,input,button') || !this.previewEl.ownerDocument.getSelection()?.isCollapsed)return;
+            event.preventDefault();
+            const menu=new Menu();
+            menu.addItem(i=>i.setTitle('定位原文').onClick(()=>locate(node)));
+            menu.showAtMouseEvent(event);
+        });
+        this.previewEl.addEventListener('keydown',event=>{
+            if(event.altKey && event.key==='Enter')locate(this.previewEl.ownerDocument.getSelection()?.anchorNode??event.target as Node);
+        });
+
         // 底部工具栏
         const bottomBar = container.createDiv({ cls: 'mp-bottom-bar' });
 
@@ -531,11 +562,11 @@ export class MPView extends ItemView {
 
         this.registerEvent(this.app.workspace.on('active-leaf-change', leaf => {
             const view = leaf?.view as MarkdownView | undefined;
-            if (view?.getViewType() === 'markdown' && view.file === this.currentFile) this.sourceEditor = view.editor;
+            if (view?.getViewType() === 'markdown' && view.file === this.currentFile) {this.sourceEditor = view.editor;this.follow?.bind();}
         }));
         this.registerEvent(this.app.workspace.on('editor-change', (editor, info) => {
             if (info.file && info.file === this.currentFile) {
-                this.onFileModify(info.file);
+                this.sourceEditor=editor;this.follow?.input();this.onFileModify(info.file);
             }
         }));
         this.registerEvent(this.app.vault.on('delete', file => {
@@ -618,6 +649,16 @@ export class MPView extends ItemView {
 
     private renderValidationReport(): void {
         renderPreviewValidation(this.validationPanel, this.validationReport);
+        this.validationPanel.onclick=e=>{
+            const id=(e.target as HTMLElement).closest('button')?.dataset.issue;
+            if(!id)return;
+            const issue=this.validationReport?.issues[Number(id)];
+            const article=this.previewEl.querySelector('.mp-content-section');
+            const el=article?.children[issue?.block??-1];
+            if(!el || el.textContent?.trim()!==issue?.excerpt){new Notice('该提示涉及整体或转换后的结构，无法精确定位。');return;}
+            el.scrollIntoView({block:'center'});
+            el.animate([{opacity:0.4},{opacity:1}],450);
+        };
     }
 
     private async saveCurrentSnapshot(): Promise<void> {
@@ -1020,8 +1061,8 @@ export class MPView extends ItemView {
         }
         if(this.currentFile?.path !== file?.path) { this.session.headerEnabled=false;this.session.footerEnabled=false; }
         this.currentFile = file;
-        const active = this.app.workspace?.activeLeaf?.view as MarkdownView | undefined;
-        if (active?.getViewType() === 'markdown' && active.file === file) this.sourceEditor=active.editor;
+        const active = this.editorView();
+        if (active?.getViewType?.() === 'markdown' && active.file === file) this.sourceEditor=active.editor;
         if (!file || file.extension !== 'md') {
             this.previewEl.empty();
             this.previewEl.createDiv({
@@ -1229,7 +1270,7 @@ export class MPView extends ItemView {
             this.renderComponent=component; committed=true;
             this.refreshValidationReport();
             window.requestAnimationFrame(() => {
-                if(!lease.isCurrent()) return;
+                if(!lease.isCurrent() || this.follow?.bind()) return;
                 this.previewEl.scrollTop=isAtBottom ? this.previewEl.scrollHeight : scrollRatio*this.previewEl.scrollHeight;
             });
             return true;

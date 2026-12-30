@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "auditDate": "2026-12-30",
-  "pluginVersion": "3.23.0",
-  "baselineCommit": "4f0f4f11351d93e004fe1cb684a9c24dfc71112c",
+  "pluginVersion": "3.24.0",
+  "baselineCommit": "01c2250d673b624621c22f43de98dfd5914faa69",
   "scope": "Current working-tree src files; all pinned upstream src blobs; runtime package metadata. Git history and existing release assets are preserved.",
   "upstream": {
     "repository": "Yeban8090/mp-preview",
@@ -23,7 +23,7 @@
     ]
   },
   "summary": {
-    "localSourceFiles": 110,
+    "localSourceFiles": 112,
     "identicalFiles": 0,
     "identicalMethodBodies": 0,
     "longTokenRuns": 0,
@@ -180,6 +180,14 @@
       "path": "src/core/render/articleText.ts",
       "sha256": "2b77d7b4c93eebddd795c650e1d75a94c64612f0caf0e110c765f58ad19a15ce",
       "workingTreeSha256": "2b77d7b4c93eebddd795c650e1d75a94c64612f0caf0e110c765f58ad19a15ce",
+      "upstreamPath": null,
+      "identicalUpstreamPaths": [],
+      "classification": "added-path-not-independent-proof"
+    },
+    {
+      "path": "src/core/render/blockMap.ts",
+      "sha256": "63f18932a133a68004b48245749385f3e0b4a88dcd7dffea00ba7c0300d8a346",
+      "workingTreeSha256": "63f18932a133a68004b48245749385f3e0b4a88dcd7dffea00ba7c0300d8a346",
       "upstreamPath": null,
       "identicalUpstreamPaths": [],
       "classification": "added-path-not-independent-proof"
@@ -418,8 +426,8 @@
     },
     {
       "path": "src/core/validation/wechatHtmlValidator.ts",
-      "sha256": "81f63ae8154c811e634cfde4b2549742d117599008c925d293d9610464c7d5af",
-      "workingTreeSha256": "8c032d5787120a91a2c5d795c1fa89569b49b1fe08ca46451683b4bec9c89928",
+      "sha256": "2ec24dd760b2ace75c1e3aa6c8618e2e3d769cf3ce96425aa13f3f7ad6944952",
+      "workingTreeSha256": "b474105879ac1fb4682ea85c25824d42bb5cf0a7c67ba8218e75025670b69483",
       "upstreamPath": null,
       "identicalUpstreamPaths": [],
       "classification": "added-path-not-independent-proof"
@@ -857,9 +865,17 @@
       "classification": "added-path-not-independent-proof"
     },
     {
+      "path": "src/ui/previewFollow.ts",
+      "sha256": "c691f67e8094d573264ad0ceaacd5fd29a649cdab1300c549d63f93852d44eb2",
+      "workingTreeSha256": "c691f67e8094d573264ad0ceaacd5fd29a649cdab1300c549d63f93852d44eb2",
+      "upstreamPath": null,
+      "identicalUpstreamPaths": [],
+      "classification": "added-path-not-independent-proof"
+    },
+    {
       "path": "src/ui/previewWorkspace.ts",
-      "sha256": "8d6a787138ebbb538c642b6c3f98e3b7e6f9bd8fd987d6a6d21d6a8ecc38d140",
-      "workingTreeSha256": "8d6a787138ebbb538c642b6c3f98e3b7e6f9bd8fd987d6a6d21d6a8ecc38d140",
+      "sha256": "1cb0d85894c6cc0afaaf0a8d83d991a9ba7b30277a84e665e409c5eaa65bfe6c",
+      "workingTreeSha256": "1cb0d85894c6cc0afaaf0a8d83d991a9ba7b30277a84e665e409c5eaa65bfe6c",
       "upstreamPath": null,
       "identicalUpstreamPaths": [],
       "classification": "added-path-not-independent-proof"
@@ -906,8 +922,8 @@
     },
     {
       "path": "src/view.ts",
-      "sha256": "1d964745642b74699058ea3e77e67d72c2f5396ce2dcc53a7a045b9a2f9a1422",
-      "workingTreeSha256": "040875cbf7af8029a19c9627b6609fb36243195746876e8b687c9513409a6d6d",
+      "sha256": "2f74005ead087915da061934a8a9f8cc6db71e50f4e74bf5b8583b35797c0a49",
+      "workingTreeSha256": "3c5432532a0638db9a301cb635b6b6b2ee1d017abed78dd4058ec43a132cb6b1",
       "upstreamPath": "src/view.ts",
       "identicalUpstreamPaths": [],
       "classification": "changed-upstream-path-not-independent-proof"
